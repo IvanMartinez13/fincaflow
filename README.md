@@ -14,7 +14,7 @@ El comando pide el nombre, el correo y una contraseña de al menos 12 caracteres
 
 En local, `MAIL_MAILER=log` escribe el enlace en la salida del trabajador de colas de `laravel dev`. Si arrancas los procesos por separado, ejecuta `cargo run -- queue:work` para procesar la cola de base de datos. El enlace caduca a los 60 minutos y solo se puede usar una vez.
 
-Para enviar correos reales, configura un proveedor como Resend mediante `MAIL_MAILER=resend`, `RESEND_API_KEY` y `MAIL_FROM_ADDRESS` con un remitente verificado. En producción, utiliza HTTPS, configura la URL pública en `APP_URL`, conserva `SESSION_DRIVER=database` con `SESSION_ENCRYPT=true` y utiliza una caché compartida para los enlaces y los límites de intentos.
+Para enviar correos reales, configura un [proveedor SMTP](#correo-smtp-y-mailtrap) o usa Resend mediante `MAIL_MAILER=resend` y `RESEND_API_KEY`. Utiliza un remitente verificado en `MAIL_FROM_ADDRESS`. En producción, utiliza HTTPS, configura la URL pública en `APP_URL`, conserva `SESSION_DRIVER=database` con `SESSION_ENCRYPT=true` y utiliza una caché compartida para los enlaces y los límites de intentos.
 
 ## Administración global
 
@@ -48,6 +48,34 @@ Desde **Administración global → Invitaciones** puedes invitar a una persona a
 En local, configura `MAIL_MAILER=log`, verifica que `APP_URL` apunte al servidor local e inicia `laravel dev`. Envía una invitación a una dirección de prueba y copia el enlace de la salida del trabajador de colas. Ábrelo en una ventana privada para probar el alta o en la sesión de la cuenta destinataria para probar la incorporación. Si arrancas los procesos por separado, ejecuta `cargo run -- queue:work`.
 
 Los enlaces caducan a las 48 horas, se consumen una sola vez y dejan de funcionar al cancelar o reenviar. El reenvío genera un enlace nuevo. Si el proveedor de correo falla, la invitación conserva su estado y se puede reenviar desde la interfaz. En producción, omite el parámetro `token` en los registros de acceso del proxy.
+
+## Correo SMTP y Mailtrap
+
+Laravel Rust 0.3.0 permite registrar transportes de correo y FincaFlow añade SMTP mediante `smtp-for-laravel` 0.2.0. El trabajador nativo entrega tanto las invitaciones como los mensajes de recuperación. Para trabajar sin servidor SMTP, deja `MAIL_MAILER=log` y consulta la salida del trabajador.
+
+Abre un sandbox en **Email Testing** de Mailtrap y usa los datos de su pestaña **Integration** en tu `.env` local. Mantén las credenciales fuera del repositorio. [Documentación de Mailtrap Email Sandbox](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration)
+
+```dotenv
+APP_URL=http://localhost:8000
+MAIL_MAILER=smtp
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_ENCRYPTION=starttls
+MAIL_TIMEOUT=30
+MAIL_FROM_ADDRESS=hello@example.com
+MAIL_FROM_NAME=FincaFlow
+```
+
+Completa `MAIL_USERNAME` y `MAIL_PASSWORD` con los datos del sandbox. Si tu servidor local usa otra URL, ajusta `APP_URL` para que los enlaces abran esa instancia. Reinicia `laravel dev` tras cambiar la configuración. Si arrancas los procesos por separado, reinicia también `cargo run -- queue:work`.
+
+1. **Invitación.** Desde **Administración global → Invitaciones** o **Equipo → Invitaciones**, envía una invitación a una dirección de prueba. En el sandbox, abre «Te han invitado a FincaFlow», verifica el destinatario y prueba el enlace en una ventana privada o con la sesión de la cuenta invitada.
+2. **Recuperación.** En una ventana privada, abre **¿Olvidaste la contraseña?** en el login y solicita un enlace para una cuenta local de prueba. En el sandbox, abre «Restablece tu contraseña de FincaFlow», sigue el enlace, cambia la contraseña e inicia sesión con la nueva.
+
+Mailtrap Email Sandbox captura los mensajes en su bandeja de prueba. Si un mensaje no aparece, comprueba los errores del trabajador y que sus credenciales correspondan al sandbox que estás consultando.
+
+Para otro proveedor SMTP, sustituye el host, puerto, credenciales y remitente por los que indique el proveedor. Usa `MAIL_ENCRYPTION=starttls` para STARTTLS obligatorio o `MAIL_ENCRYPTION=smtps` para TLS desde el inicio. Si se omite el ajuste, el puerto 465 usa TLS desde el inicio y los demás puertos exigen STARTTLS. El transporte verifica el certificado del servidor y rechaza `MAIL_ENCRYPTION=none`.
 
 ### Pruebas
 
