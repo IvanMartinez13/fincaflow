@@ -29,7 +29,13 @@ pub async fn store(passwords: Passwords<User>, Valid(form): Valid<RequestReset>)
         .send_reset_link_with(&form.email, async |user, token| {
             let url = route!(passwords::edit, token = &token, email = &form.email)?;
 
-            mail::to(&user).queue(ResetPassword { url }).await
+            mail::to(&user)
+                .queue(ResetPassword {
+                    url,
+                    name: user.name.clone(),
+                    year: laravel::now().year(),
+                })
+                .await
         })
         .await?;
 

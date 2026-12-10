@@ -33,9 +33,21 @@ async fn invitations_and_password_resets_use_the_native_mail_queue(app: Applicat
         .assert_redirect_to("/forgot-password");
 
     mail.assert_queued_times::<InvitationEmail>(1);
-    mail.assert_queued_where::<InvitationEmail>(|email| email.has_to(invitation_recipient));
+    mail.assert_queued_where::<InvitationEmail>(|email| {
+        email.has_to(invitation_recipient)
+            && email
+                .html()
+                .is_some_and(|html| html.contains("48 horas") && html.contains("FincaFlow"))
+            && email.text().is_some_and(|text| text.contains(&email.mailable().url))
+    });
     mail.assert_queued_times::<ResetPassword>(1);
-    mail.assert_queued_where::<ResetPassword>(|email| email.has_to(&admin.email));
+    mail.assert_queued_where::<ResetPassword>(|email| {
+        email.has_to(&admin.email)
+            && email
+                .html()
+                .is_some_and(|html| html.contains("60 minutos") && html.contains(&admin.name))
+            && email.text().is_some_and(|text| text.contains(&email.mailable().url))
+    });
     Ok(())
 }
 

@@ -9,8 +9,8 @@ use sha2::{Digest, Sha256};
 
 use crate::mail::InvitationEmail;
 use crate::models::{
-    Invitation, MembershipRole, MembershipStatus, OrganizationMembership, OrganizationMembershipPolicy, User,
-    UserPolicy,
+    Invitation, MembershipRole, MembershipStatus, Organization, OrganizationMembership, OrganizationMembershipPolicy,
+    User, UserPolicy,
 };
 
 use super::{administration, organization_memberships};
@@ -111,12 +111,12 @@ pub async fn issue(actor: &User, scope: Scope, email: &str, role: Option<Members
         Ok(())
     })
     .await?;
-    deliver(email, &token).await
+    deliver(email, &token, actor, scope, role).await
 }
 
 pub async fn resend(actor: &User, scope: Scope, id: u64) -> laravel::Result<()> {
     let token = laravel::str::random(64);
-    let email = db::transaction(async |_| {
+    let (email, role) = db::transaction(async |_| {
         administration::lock().await?;
         administration::current_actor(actor).await?;
         let mut invitation = open_by_id(scope, id).await?;
@@ -127,10 +127,10 @@ pub async fn resend(actor: &User, scope: Scope, id: u64) -> laravel::Result<()> 
             expires_at: laravel::now() + 48.hours(),
         })
         .await?;
-        Ok(invitation.email)
+        Ok((invitation.email, invitation.role))
     })
     .await?;
-    deliver(&email, &token).await
+    deliver(&email, &token, actor, scope, role).await
 }
 
 pub async fn cancel(actor: &User, scope: Scope, id: u64) -> laravel::Result<()> {
@@ -286,9 +286,36 @@ fn digest(token: &str) -> String {
     encoded
 }
 
-async fn deliver(email: &str, token: &str) -> laravel::Result<()> {
+async fn deliver(
+    email: &str,
+    token: &str,
+    actor: &User,
+    scope: Scope,
+    role: Option<MembershipRole>,
+) -> laravel::Result<()> {
     let config = laravel::config();
     let base = config.app.url.trim_end_matches('/');
     let url = format!("{base}/invitations/accept?token={token}");
-    mail::to(mail::Address::new(email)).queue(InvitationEmail { url }).await
+    let organization = match scope {
+        Scope::Platform => None,
+        Scope::Organization(id) => Some(Organization::find_or_fail(id).await?.name),
+    };
+    let role = role.map(|role| {
+        match role {
+            MembershipRole::Owner => "Titular",
+            MembershipRole::Admin => "Administrador",
+            MembershipRole::Manager => "Gestor",
+            MembershipRole::Employee => "Empleado",
+        }
+        .to_owned()
+    });
+    mail::to(mail::Address::new(email))
+        .queue(InvitationEmail {
+            url,
+            inviter: actor.name.clone(),
+            organization,
+            role,
+            year: laravel::now().year(),
+        })
+        .await
 }

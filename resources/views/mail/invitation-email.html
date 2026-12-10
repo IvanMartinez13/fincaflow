@@ -1,10 +1,15 @@
-<!doctype html>
-<html lang="es">
-    <head><meta charset="utf-8"><title>Invitación a FincaFlow</title></head>
-    <body>
-        <h1>Te han invitado a FincaFlow</h1>
-        <p>Abre el enlace para aceptar la invitación con esta dirección de correo. El enlace caduca en 48 horas.</p>
-        <p><a href="{{ url }}">Aceptar invitación</a></p>
-        <p>Si necesitas copiar el enlace: {{ url }}</p>
-    </body>
-</html>
+{% extends "mail.base" %}
+{% import "mail.components" as mail %}
+{% block content %}
+<h1 style="margin:0 0 20px;font-size:24px;line-height:1.3;">Te damos la bienvenida a FincaFlow</h1>
+{% if organization %}
+<p>{{ inviter }} te invita a unirte a <strong>{{ organization }}</strong> en FincaFlow.</p>
+{% call mail.panel() %}<strong>Organización:</strong> {{ organization }}<br><strong>Rol asignado:</strong> {{ role }}{% endcall %}
+{% else %}
+<p>{{ inviter }} te invita a crear una cuenta en FincaFlow.</p>
+{% endif %}
+<p>Acepta la invitación para comenzar. El enlace caduca en 48 horas.</p>
+{{ mail.button("Aceptar invitación", url) }}
+<p style="margin-top:24px;font-size:14px;color:#64748b;overflow-wrap:anywhere;word-break:break-all;">Si el botón no funciona, copia este enlace en tu navegador:<br>{{ url }}</p>
+<p style="padding-top:16px;border-top:1px solid #e2e8f0;font-size:14px;color:#64748b;">Si no esperabas esta invitación, puedes ignorar este mensaje. No compartas el enlace con otras personas.</p>
+{% endblock %}

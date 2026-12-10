@@ -1,0 +1,6 @@
+{% macro button(label, url) %}
+<table role="presentation" cellspacing="0" cellpadding="0"><tr><td bgcolor="#0f766e" style="border-radius:6px;"><a href="{{ url }}" style="display:inline-block;padding:13px 22px;color:#ffffff;font-weight:bold;text-decoration:none;">{{ label }}</a></td></tr></table>
+{% endmacro %}
+{% macro panel() %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:16px;background-color:#f1f5f9;border-left:4px solid #0d9488;font-size:14px;line-height:1.5;">{{ caller() }}</td></tr></table>
+{% endmacro %}
