@@ -1,10 +1,10 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::Redirect;
-use laravel::{Application, inertia, model};
+use laravel::{Application, inertia};
 
 use crate::http::middleware::{HandleInertiaRequests, protect_private_pages};
-use crate::models::User;
+use crate::models::ActiveUsers;
 use crate::routes;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
@@ -14,7 +14,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_auth(|auth, _| {
-            auth.session::<model::Users<User>>();
+            auth.session::<ActiveUsers>();
         })
         .with_errors(|errors, _| {
             errors.dont_flash(["token"]);

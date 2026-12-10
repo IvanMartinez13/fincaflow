@@ -47,7 +47,7 @@ impl OrganizationMembership {
     }
 
     pub(super) fn is_active_for(&self, user: &User) -> bool {
-        self.user_id == user.id && self.status == MembershipStatus::Active
+        user.is_active && self.user_id == user.id && self.status == MembershipStatus::Active
     }
 }
 
@@ -57,6 +57,15 @@ pub struct OrganizationMembershipPolicy;
 impl OrganizationMembershipPolicy {
     pub fn view_any(user: &User, membership: &OrganizationMembership) -> bool {
         membership.is_active_for(user) && matches!(membership.role, MembershipRole::Owner | MembershipRole::Admin)
+    }
+
+    pub fn invite(user: &User, membership: &OrganizationMembership, role: &MembershipRole) -> bool {
+        membership.is_active_for(user)
+            && match membership.role {
+                MembershipRole::Owner => true,
+                MembershipRole::Admin => matches!(role, MembershipRole::Manager | MembershipRole::Employee),
+                _ => false,
+            }
     }
 
     pub fn deactivate(user: &User, membership: &OrganizationMembership) -> bool {

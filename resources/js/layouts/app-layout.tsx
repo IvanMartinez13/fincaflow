@@ -12,6 +12,7 @@ import {
     IconLayoutSidebarLeftCollapse,
     IconLayoutSidebarLeftExpand,
     IconSettings,
+    IconShieldCheck,
     IconTool,
     IconUser,
     IconUsers,
@@ -27,6 +28,7 @@ const titles: Record<string, string> = {
     Dashboard: 'Panel principal',
     'Organizations/Select': 'Organizaciones',
     'Organizations/Members': 'Equipo',
+    'Organizations/Invitations': 'Invitaciones',
 };
 
 const sections = [
@@ -102,17 +104,20 @@ function OrganizationMenu({
     );
 }
 
-function UserMenu({
+export function UserMenu({
     workspace,
     compact = false,
     inSidebar = false,
+    adminArea = false,
     close,
 }: {
-    workspace: Workspace;
+    workspace: Pick<Workspace, 'userName' | 'userEmail'>;
     compact?: boolean;
     inSidebar?: boolean;
+    adminArea?: boolean;
     close?: () => void;
 }) {
+    const { platformAdmin } = usePage<{ platformAdmin?: { name: string; email: string } | null }>().props;
     return (
         <DropdownMenu
             side={inSidebar ? 'top' : 'bottom'}
@@ -152,6 +157,14 @@ function UserMenu({
                 <p className="text-xs wrap-break-word text-muted">{workspace.userEmail}</p>
             </div>
             <MenuSeparator />
+            {platformAdmin && (
+                <MenuItem asChild onSelect={close}>
+                    <Link href={adminArea ? '/dashboard' : '/admin'}>
+                        <IconShieldCheck aria-hidden className="size-4" />
+                        {adminArea ? 'Espacio de trabajo' : 'Administración global'}
+                    </Link>
+                </MenuItem>
+            )}
             <MenuItem asChild onSelect={close}>
                 <Link href="/logout" method="post" as="button">
                     <IconLogout aria-hidden className="size-4" />

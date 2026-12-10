@@ -16,28 +16,38 @@ En local, `MAIL_MAILER=log` escribe el enlace en la salida del trabajador de col
 
 Para enviar correos reales, configura un proveedor como Resend mediante `MAIL_MAILER=resend`, `RESEND_API_KEY` y `MAIL_FROM_ADDRESS` con un remitente verificado. En producción, utiliza HTTPS, configura la URL pública en `APP_URL`, conserva `SESSION_DRIVER=database` con `SESSION_ENCRYPT=true` y utiliza una caché compartida para los enlaces y los límites de intentos.
 
-## Organizaciones
+## Administración global
 
-Aplica la migración con `cargo run -- migrate`. En el entorno local, crea una gestoría y asígnala a una cuenta existente:
+Para preparar la primera cuenta de administración en local, configura `APP_ENV=local` y ejecuta desde la raíz:
 
 ```sh
-cargo run -- organization:create
+cargo run -- migrate
+cargo run -- user:create     # Solo si la cuenta todavía no existe
+cargo run -- user:promote
 ```
 
-El comando pide el nombre, el identificador de URL (`slug`) y el correo de la persona titular. La organización y su primera membresía activa se crean en una sola transacción. Si todavía no hay una cuenta, créala primero con `cargo run -- user:create`.
+El comando pide el correo de una cuenta activa y confirma la promoción. Inicia sesión con ella y abre `/admin`, o elige **Administración global** en el menú de usuario. Desde allí puedes crear y editar organizaciones, asignar titulares, gestionar cuentas e invitar a personas. Añadir un titular conserva a los titulares actuales. El privilegio global permite administrar cuentas y membresías de la plataforma, y el espacio operativo de una gestoría sigue requiriendo una membresía propia.
 
-Al entrar en el panel, se pide seleccionar una organización si hay alguna disponible. Desde el panel puedes cambiar de gestoría. Una cuenta puede tener un rol distinto en cada una.
+Desactivar una cuenta invalida sus sesiones y cookies persistentes. La migración convierte `sessions.user_id` a texto para que el driver de base de datos pueda guardar las identidades versionadas; conserva los identificadores numéricos de las sesiones existentes. Se conserva al menos un superadministrador activo y un titular activo por organización. Si la persona que quieres desactivar es el único titular, añade otro desde la ficha de su organización.
 
-| Rol | Acceso al panel | Ver miembros | Desactivar membresías |
+## Equipo de una gestoría
+
+| Rol | Consultar y filtrar equipo | Invitar y gestionar invitaciones | Editar roles y estados |
 | --- | --- | --- | --- |
-| Titular (`owner`) | Sí | Sí | Sí |
-| Administrador (`admin`) | Sí | Sí | |
-| Gestor (`manager`) | Sí | | |
-| Empleado (`employee`) | Sí | | |
+| Titular (`owner`) | Sí | Cualquier rol | Sí |
+| Administrador (`admin`) | Sí | Gestor y empleado | |
+| Gestor (`manager`) | | | |
+| Empleado (`employee`) | | | |
 
-El panel y las rutas de miembros vuelven a consultar la membresía y el estado de la organización en cada petición. La sesión conserva solo el ID seleccionado. Las rutas de miembros también comprueban que el identificador de la URL coincida con la organización activa. Un titular puede desactivar una membresía si queda al menos otro titular activo cuando la persona afectada es titular.
+Cada ruta de Equipo comprueba la gestoría activa y la membresía en el servidor. Los cambios de cuenta, titularidad e invitaciones coordinan las escrituras mediante un bloqueo transaccional en PostgreSQL. Las operaciones que modifican la titularidad además bloquean la fila de la organización.
 
-La base PostgreSQL es compartida. En los próximos recursos, usa el resolvedor de organización activa y filtra cada consulta por la organización autorizada. Para cambios de titularidad, usa la misma transacción y bloqueo sobre la fila de la organización. Las restricciones de PostgreSQL cubren claves, estados, roles y duplicados. La regla de conservar un titular se aplica en las operaciones de la aplicación.
+## Invitaciones por correo
+
+Desde **Administración global → Invitaciones** puedes invitar a una persona a crear una cuenta. Desde **Equipo → Invitaciones** puedes invitar tanto a personas nuevas como a cuentas existentes. La cuenta existente debe iniciar sesión con el correo destinatario. Una persona nueva puede crear su cuenta únicamente con el enlace.
+
+En local, configura `MAIL_MAILER=log`, verifica que `APP_URL` apunte al servidor local e inicia `laravel dev`. Envía una invitación a una dirección de prueba y copia el enlace de la salida del trabajador de colas. Ábrelo en una ventana privada para probar el alta o en la sesión de la cuenta destinataria para probar la incorporación. Si arrancas los procesos por separado, ejecuta `cargo run -- queue:work`.
+
+Los enlaces caducan a las 48 horas, se consumen una sola vez y dejan de funcionar al cancelar o reenviar. El reenvío genera un enlace nuevo. Si el proveedor de correo falla, la invitación conserva su estado y se puede reenviar desde la interfaz. En producción, omite el parámetro `token` en los registros de acceso del proxy.
 
 ### Pruebas
 

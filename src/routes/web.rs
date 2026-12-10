@@ -3,8 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    active_organizations, dashboard, membership_deactivations, organization_members, password_reset_links, passwords,
-    sessions,
+    active_organizations, admin, dashboard, invitation_acceptances, invitation_resends, invitations,
+    membership_deactivations, organization_members, password_reset_links, passwords, sessions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -27,7 +27,37 @@ pub fn routes(route: &mut Router) {
             .middleware(Throttle::per_minute(5).bucket("password-resets"));
     });
 
+    route.get("/invitations/accept", invitation_acceptances::show);
+    route
+        .post("/invitations/accept", invitation_acceptances::store)
+        .middleware(Throttle::per_minute(10).bucket("invitation-acceptance"));
+    route
+        .prefix("/admin")
+        .middleware((Authenticate, crate::http::middleware::require_superadmin))
+        .group(|route| {
+            route.get("/", admin::dashboard::show);
+            route.get("/organizations", admin::organizations::index);
+            route.get("/organizations/create", admin::organizations::create);
+            route.post("/organizations", admin::organizations::store);
+            route.get("/organizations/{id}", admin::organizations::show);
+            route.get("/organizations/{id}/edit", admin::organizations::edit);
+            route.patch("/organizations/{id}", admin::organizations::update);
+            route.get("/users", admin::users::index);
+            route.get("/users/{id}", admin::users::show);
+            route.patch("/users/{id}", admin::users::update);
+            route.patch("/users/{id}/access", admin::user_access::update);
+            route.get("/invitations", invitations::index_admin);
+            route
+                .post("/invitations", invitations::store_admin)
+                .middleware(Throttle::per_minute(15).bucket("admin-invitation-create"));
+            route
+                .post("/invitations/{id}/resends", invitation_resends::store_admin)
+                .middleware(Throttle::per_minute(10).bucket("admin-invitation-resends"));
+            route.delete("/invitations/{id}", invitations::destroy_admin);
+        });
+
     route.middleware(Authenticate).group(|route| {
+        route.get("/invitations/continue", invitation_acceptances::continue_after_login);
         route.get("/dashboard", dashboard::show);
         route.get("/organizations", active_organizations::index);
         route.post("/active-organization", active_organizations::store);
@@ -36,6 +66,21 @@ pub fn routes(route: &mut Router) {
             "/organizations/{slug}/members/{membership_id}/deactivation",
             membership_deactivations::store,
         );
+        route.patch(
+            "/organizations/{slug}/members/{membership_id}",
+            organization_members::update,
+        );
+        route.get("/organizations/{slug}/invitations", invitations::index);
+        route
+            .post("/organizations/{slug}/invitations", invitations::store)
+            .middleware(Throttle::per_minute(15).bucket("organization-invitation-create"));
+        route
+            .post(
+                "/organizations/{slug}/invitations/{id}/resends",
+                invitation_resends::store,
+            )
+            .middleware(Throttle::per_minute(10).bucket("organization-invitation-resends"));
+        route.delete("/organizations/{slug}/invitations/{id}", invitations::destroy);
         route.post("/logout", sessions::destroy);
     });
 

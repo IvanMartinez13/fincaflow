@@ -213,3 +213,71 @@ async fn an_organization_must_keep_an_active_owner_of_its_own(app: Application) 
     );
     Ok(())
 }
+
+#[laravel::test]
+async fn only_owners_can_change_team_roles_and_the_last_owner_cannot_be_demoted(
+    app: Application,
+) -> laravel::Result<()> {
+    let mut owner = OrganizationMembership::factory()
+        .role(MembershipRole::Owner)
+        .create()
+        .await?;
+    owner
+        .load((OrganizationMembership::organization, OrganizationMembership::user))
+        .await?;
+    let mut admin = OrganizationMembership::factory()
+        .role(MembershipRole::Admin)
+        .for_(OrganizationMembership::organization, &*owner.organization)
+        .create()
+        .await?;
+    admin.load(OrganizationMembership::user).await?;
+    let other = OrganizationMembership::factory()
+        .role(MembershipRole::Owner)
+        .create()
+        .await?;
+    let path = format!("/organizations/{}/members", owner.organization.slug);
+    let session = json!({ "active_organization_id": owner.organization_id });
+
+    app.patch(format!("{path}/{}", admin.id))
+        .acting_as(&*admin.user)
+        .with_session(session.clone())
+        .form([("role", "owner"), ("status", "active")])
+        .await
+        .assert_forbidden();
+    app.patch(format!("{path}/{}", other.id))
+        .acting_as(&*owner.user)
+        .with_session(session.clone())
+        .form([("role", "employee"), ("status", "active")])
+        .await
+        .assert_not_found();
+    app.patch(format!("{path}/{}", owner.id))
+        .acting_as(&*owner.user)
+        .with_session(session.clone())
+        .form([("role", "admin"), ("status", "active")])
+        .await
+        .assert_invalid(&["membership"]);
+    app.patch(format!("{path}/{}", admin.id))
+        .acting_as(&*owner.user)
+        .with_session(session.clone())
+        .form([("role", "manager"), ("status", "inactive")])
+        .await
+        .assert_redirect_to(&path);
+    app.get(format!("{path}?role=manager&status=inactive"))
+        .acting_as(&*owner.user)
+        .with_session(session.clone())
+        .await
+        .assert_inertia()
+        .has_count("members.data", 1)
+        .equals("members.data.0.role", "manager");
+    app.patch(format!("{path}/{}", admin.id))
+        .acting_as(&*owner.user)
+        .with_session(session)
+        .form([("role", "manager"), ("status", "active")])
+        .await
+        .assert_redirect_to(&path);
+    assert_eq!(
+        OrganizationMembership::find(admin.id).await?.unwrap().status,
+        MembershipStatus::Active
+    );
+    Ok(())
+}

@@ -12,3 +12,13 @@ pub async fn protect_private_pages(request: Request, next: Next) -> Response {
         .with_header("cache-control", "no-store")
         .with_header("referrer-policy", "same-origin")
 }
+
+#[middleware]
+pub async fn require_superadmin(
+    Authenticated(user): Authenticated<crate::models::User>,
+    request: Request,
+    next: Next,
+) -> laravel::Result<Response> {
+    user.authorize(crate::models::UserPolicy::administer, ()).await?;
+    Ok(next.run(request).await)
+}
