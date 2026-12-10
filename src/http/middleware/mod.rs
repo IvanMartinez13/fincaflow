@@ -6,6 +6,9 @@ use laravel::prelude::*;
 pub use handle_inertia_requests::HandleInertiaRequests;
 
 #[middleware]
-pub async fn example_middleware(request: Request, next: Next) -> Response {
-    next.run(request).await
+pub async fn protect_private_pages(request: Request, next: Next) -> Response {
+    next.run(request)
+        .await
+        .with_header("cache-control", "no-store")
+        .with_header("referrer-policy", "same-origin")
 }

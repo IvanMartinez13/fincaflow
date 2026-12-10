@@ -1,21 +1,21 @@
 services:
-  postgres:
-    image: postgres:18
-    container_name: fincaflow-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: fincaflow
-      POSTGRES_USER: fincaflow
-      POSTGRES_PASSWORD: fincaflow_local
-    ports:
-      - "127.0.0.1:5433:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fincaflow -d fincaflow"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+    postgres:
+        image: postgres:18
+        container_name: fincaflow-postgres
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: fincaflow
+            POSTGRES_USER: fincaflow
+            POSTGRES_PASSWORD: fincaflow_local
+        ports:
+            - '127.0.0.1:5433:5432'
+        volumes:
+            - postgres_data:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U fincaflow -d fincaflow']
+            interval: 5s
+            timeout: 5s
+            retries: 5
 
 volumes:
-  postgres_data:
+    postgres_data:

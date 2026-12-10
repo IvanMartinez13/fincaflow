@@ -1,5 +1,25 @@
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
+## Primer acceso a FincaFlow
+
+Con PostgreSQL iniciado, las migraciones aplicadas y `APP_ENV=local` en tu entorno de desarrollo, crea una cuenta desde la raíz del proyecto:
+
+```sh
+cargo run -- user:create
+```
+
+El comando pide el nombre, el correo y una contraseña de al menos 12 caracteres. La contraseña se introduce de forma oculta y se guarda como hash. Después inicia el entorno con `laravel dev` y entra en `http://localhost:8000/login` o en la URL configurada en `APP_URL`.
+
+### Recuperación de contraseña
+
+En local, `MAIL_MAILER=log` escribe el enlace en la salida del trabajador de colas de `laravel dev`. Si arrancas los procesos por separado, ejecuta `cargo run -- queue:work` para procesar la cola de base de datos. El enlace caduca a los 60 minutos y solo se puede usar una vez.
+
+Para enviar correos reales, configura un proveedor como Resend mediante `MAIL_MAILER=resend`, `RESEND_API_KEY` y `MAIL_FROM_ADDRESS` con un remitente verificado. En producción, utiliza HTTPS, configura la URL pública en `APP_URL`, conserva `SESSION_DRIVER=database` con `SESSION_ENCRYPT=true` y utiliza una caché compartida para los enlaces y los límites de intentos.
+
+### Pruebas de autenticación
+
+Ejecuta `cargo test`. Para separar también la conexión, apunta `DATABASE_URL` en `.env.testing` a una base de pruebas. Laravel crea copias numeradas con `refresh_database()` y revierte los cambios de cada prueba. El rol de PostgreSQL necesita permiso para crear esas copias.
+
 ## About Laravel
 
 Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:

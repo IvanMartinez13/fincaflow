@@ -1,21 +1,23 @@
-interface Props {
-    error: {
-        status: number;
-        message: string;
-    };
-}
+import { Link } from '@inertiajs/react';
+import AuthLayout from '../layouts/auth-layout';
 
-export default function Error({ error }: Props) {
+const errors: Record<number, { title: string; description: string }> = {
+    403: { title: 'Acceso denegado', description: 'Vuelve a abrir la página e inténtalo de nuevo.' },
+    404: { title: 'Página no encontrada', description: 'Comprueba la dirección o vuelve al inicio.' },
+    429: { title: 'Demasiados intentos', description: 'Espera un minuto antes de volver a intentarlo.' },
+};
+
+export default function Error({ error }: { error: { status: number } }) {
+    const { title, description } = errors[error.status] ?? {
+        title: 'No se ha podido completar la solicitud',
+        description: 'Vuelve a intentarlo en unos instantes.',
+    };
+
     return (
-        <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
-            </div>
-        </>
+        <AuthLayout title={title} description={description}>
+            <Link href="/" className="text-sm font-medium text-emerald-800 underline underline-offset-4">
+                Volver al inicio
+            </Link>
+        </AuthLayout>
     );
 }

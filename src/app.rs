@@ -1,7 +1,9 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::TokenMismatch;
+use laravel::prelude::Redirect;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::{HandleInertiaRequests, example_middleware};
+use crate::http::middleware::{HandleInertiaRequests, protect_private_pages};
 use crate::models::User;
 use crate::routes;
 
@@ -14,6 +16,20 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
+        .with_errors(|errors, _| {
+            errors.dont_flash(["token"]);
+            errors.render(|_: &TokenMismatch, request, _| {
+                if request.header("X-Inertia").is_some() {
+                    return Some(
+                        Redirect::back()
+                            .status(303)
+                            .with("status", "La página ha caducado. Vuelve a intentarlo."),
+                    );
+                }
+
+                None
+            });
+        })
         .with_routing(|routing, _| {
             routing
                 .web(routes::web::routes)
@@ -24,7 +40,7 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
-                    .append(example_middleware);
+                    .append(protect_private_pages);
             });
         })
 }
