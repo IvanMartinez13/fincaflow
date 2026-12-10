@@ -32,6 +32,7 @@ const titles: Record<string, string> = {
     'Properties/Index': 'Inmuebles',
     'Properties/Form': 'Inmueble',
     'Properties/Show': 'Inmueble',
+    'Properties/OwnershipForm': 'Titularidad',
     'Owners/Index': 'Propietarios',
     'Owners/Form': 'Propietario',
     'Owners/Show': 'Propietario',
@@ -242,8 +243,7 @@ function Sidebar({
                 {workspace.active &&
                     item('Comunidades', '/communities', component.startsWith('Communities/'), IconBuildingCommunity)}
                 {item('Inmuebles', '/properties', component.startsWith('Properties/'), IconDoor)}
-                {workspace.canManageOwners &&
-                    item('Propietarios', '/owners', component.startsWith('Owners/'), IconUsers)}
+                {workspace.canViewOwners && item('Propietarios', '/owners', component.startsWith('Owners/'), IconUsers)}
                 {sections
                     .filter((section) => section.label !== 'Inmuebles' && section.label !== 'Propietarios')
                     .map(upcoming)}

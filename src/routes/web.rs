@@ -4,7 +4,8 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     active_organizations, admin, communities, dashboard, invitation_acceptances, invitation_resends, invitations,
-    membership_deactivations, organization_members, owners, password_reset_links, passwords, properties, sessions,
+    membership_deactivations, organization_members, owners, password_reset_links, passwords, properties,
+    property_ownerships, sessions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -73,6 +74,25 @@ pub fn routes(route: &mut Router) {
         route.get("/properties/{id}/edit", properties::edit);
         route.patch("/properties/{id}", properties::update);
         route.patch("/properties/{id}/status", properties::status);
+        route.get("/properties/{id}/ownerships/create", property_ownerships::create);
+        route.post("/properties/{id}/ownerships", property_ownerships::store);
+        route.post("/properties/{id}/ownerships/replace", property_ownerships::replace);
+        route.get(
+            "/properties/{id}/ownerships/{ownership_id}/edit",
+            property_ownerships::edit,
+        );
+        route.patch(
+            "/properties/{id}/ownerships/{ownership_id}",
+            property_ownerships::update,
+        );
+        route.patch(
+            "/properties/{id}/ownerships/{ownership_id}/end",
+            property_ownerships::finish,
+        );
+        route.patch(
+            "/properties/{id}/ownerships/{ownership_id}/primary",
+            property_ownerships::primary,
+        );
         route.get("/communities", communities::index);
         route.get("/communities/create", communities::create);
         route.post("/communities", communities::store);

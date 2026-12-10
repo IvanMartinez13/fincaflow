@@ -1,6 +1,6 @@
-use super::{MembershipRole, Organization, OrganizationMembership, User};
+use super::{MembershipRole, Organization, OrganizationMembership, PropertyOwnership, User};
 use laravel::auth::policy;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::Enum;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -28,6 +28,8 @@ pub struct Owner {
     pub updated_at: Timestamp,
     #[belongs_to]
     pub organization: BelongsTo<Organization>,
+    #[has_many]
+    pub ownerships: HasMany<PropertyOwnership>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -48,8 +50,10 @@ impl OwnerPolicy {
     pub fn manage(user: &User, membership: &OrganizationMembership) -> bool {
         membership.is_active_for(user) && matches!(membership.role, MembershipRole::Owner | MembershipRole::Admin)
     }
-    pub fn view(user: &User, owner: &Owner, membership: &OrganizationMembership) -> bool {
-        Self::manage(user, membership) && owner.organization_id == membership.organization_id
+    pub fn view(user: &User, owner: &Owner, membership: &OrganizationMembership, related: &bool) -> bool {
+        membership.is_active_for(user)
+            && owner.organization_id == membership.organization_id
+            && (matches!(membership.role, MembershipRole::Owner | MembershipRole::Admin) || *related)
     }
 }
 #[factory(Owner)]

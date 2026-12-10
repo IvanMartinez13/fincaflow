@@ -11,6 +11,7 @@ export default function Show({
     members,
     properties,
     propertyCounts,
+    communityOwners,
 }: {
     community: Community;
     canEdit: boolean;
@@ -22,6 +23,17 @@ export default function Show({
         prev_page_url: string | null;
     };
     propertyCounts: Record<string, number>;
+    communityOwners: {
+        id: string;
+        name: string;
+        properties: {
+            id: string;
+            name: string | null;
+            reference: string;
+            ownershipPercentage: string;
+            current: boolean;
+        }[];
+    }[];
 }) {
     const [status, setStatus] = useState(community.status);
     return (
@@ -39,7 +51,13 @@ export default function Show({
             />
             <nav aria-label="Secciones de la comunidad" className="mb-5 flex flex-wrap gap-4 text-sm">
                 <span>Información general</span>
-                {['Inmuebles', 'Propietarios', 'Incidencias', 'Documentos'].map((label) => (
+                <a className="text-link" href="#inmuebles">
+                    Inmuebles
+                </a>
+                <a className="text-link" href="#propietarios">
+                    Propietarios
+                </a>
+                {['Incidencias', 'Documentos'].map((label) => (
                     <span className="text-muted" key={label}>
                         {label} · Próximamente
                     </span>
@@ -75,7 +93,7 @@ export default function Show({
                     ))}
                 </dl>
             </Card>
-            <Card className="mt-5 overflow-hidden">
+            <Card id="inmuebles" className="mt-5 overflow-hidden scroll-mt-24">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-5">
                     <div>
                         <h2 className="text-lg font-semibold">Inmuebles</h2>
@@ -128,6 +146,37 @@ export default function Show({
                             </Link>
                         )}
                     </nav>
+                )}
+            </Card>
+            <Card id="propietarios" className="mt-5 overflow-hidden scroll-mt-24">
+                <div className="p-5">
+                    <h2 className="text-lg font-semibold">Propietarios relacionados</h2>
+                    <p className="text-sm text-muted">Cada propietario aparece una sola vez.</p>
+                </div>
+                {communityOwners.length ? (
+                    communityOwners.map((owner) => (
+                        <div className="border-t border-line px-5 py-4" key={owner.id}>
+                            <Link className="font-medium text-link" href={`/owners/${owner.id}`}>
+                                {owner.name}
+                            </Link>
+                            <div className="mt-2 flex flex-wrap gap-2">
+                                {owner.properties.map((property) => (
+                                    <Link
+                                        className="rounded-lg border border-line px-3 py-2 text-sm hover:bg-canvas"
+                                        href={`/properties/${property.id}`}
+                                        key={property.id}
+                                    >
+                                        {property.name || property.reference} · {property.reference} ·{' '}
+                                        {property.ownershipPercentage} % {property.current ? 'vigente' : 'histórico'}
+                                    </Link>
+                                ))}
+                            </div>
+                        </div>
+                    ))
+                ) : (
+                    <p className="px-5 pb-5 text-sm text-muted">
+                        Todavía no hay propietarios vinculados a los inmuebles de esta comunidad.
+                    </p>
                 )}
             </Card>
             {canManage && (

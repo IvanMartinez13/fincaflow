@@ -11,6 +11,7 @@ pub mod owners;
 pub mod password_reset_links;
 pub mod passwords;
 pub mod properties;
+pub mod property_ownerships;
 pub mod sessions;
 
 pub fn supported_id(id: u64) -> laravel::Result<u64> {

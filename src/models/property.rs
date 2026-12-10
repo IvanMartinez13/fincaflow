@@ -1,11 +1,11 @@
 use laravel::auth::policy;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::numeric::Decimal;
 use laravel::prelude::Enum;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use super::{Community, MembershipRole, Organization, OrganizationMembership, User};
+use super::{Community, MembershipRole, Organization, OrganizationMembership, PropertyOwnership, User};
 
 #[model]
 pub struct Property {
@@ -31,6 +31,8 @@ pub struct Property {
     pub organization: BelongsTo<Organization>,
     #[belongs_to]
     pub community: BelongsTo<Community>,
+    #[has_many]
+    pub ownerships: HasMany<PropertyOwnership>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

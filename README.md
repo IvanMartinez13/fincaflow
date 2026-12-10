@@ -127,3 +127,11 @@ El módulo de **Inmuebles** permite registrar unidades ligadas a una comunidad, 
 ## Propietarios
 
 El módulo de **Propietarios** gestiona personas físicas y jurídicas de forma independiente de las cuentas de usuario. Los identificadores fiscales se normalizan y son únicos por organización cuando se proporcionan; se aceptan documentos fiscales extranjeros. Solo titulares y administradores pueden consultar y gestionar estos registros. Los cambios de estado conservan los datos y permiten reactivar registros archivados.
+
+## Titularidades de inmuebles
+
+Las **Titularidades** relacionan inmuebles y propietarios, conservan sus periodos históricos y calculan el porcentaje vigente y el pendiente de asignar con decimales exactos. Los periodos siguen el intervalo `[inicio, fin)`: la fecha inicial se incluye y la fecha final no. Así se permiten cambios contiguos sin solapamiento.
+
+Las operaciones de alta, edición, finalización, cambio de propietarios y contacto principal se ejecutan en una transacción que bloquea la fila del inmueble. Ese bloqueo serializa las comprobaciones de solapamiento y del límite del 100 %. PostgreSQL también valida porcentajes, fechas y claves compuestas que impiden enlazar inmuebles o propietarios de otra organización.
+
+Titulares y administradores pueden gestionar todas las titularidades de la organización. Gestores pueden gestionarlas en comunidades asignadas y empleados solo consultarlas allí. Managers y employees solo ven propietarios con alguna titularidad asociada a un inmueble de una comunidad asignada. La creación, edición y archivado de propietarios sigue reservada a titulares y administradores.

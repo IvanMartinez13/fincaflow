@@ -24,4 +24,5 @@ export interface Workspace {
     active: OrganizationOption | null;
     canViewMembers: boolean;
     canManageOwners: boolean;
+    canViewOwners: boolean;
 }

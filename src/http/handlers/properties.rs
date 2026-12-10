@@ -1,7 +1,7 @@
 use crate::http::{active_organization, workspace::Workspace};
 use crate::models::{
-    Community, CommunityAssignment, MembershipRole, OrganizationMembership, Property, PropertyPolicy, PropertyStatus,
-    PropertyType, User,
+    Community, CommunityAssignment, MembershipRole, OrganizationMembership, Property, PropertyOwnership,
+    PropertyPolicy, PropertyStatus, PropertyType, User,
 };
 use laravel::auth::Authenticated;
 use laravel::db::Builder;
@@ -181,9 +181,72 @@ async fn community_for(m: &OrganizationMembership, id: u64) -> laravel::Result<C
 pub async fn show(user: Authenticated<User>, session: Session, Params(id): Params<u64>) -> laravel::Result<Page> {
     let m = active(&user, &session).await?;
     let p = locate(&user, &m, id, false).await?;
+    let rows = PropertyOwnership::query()
+        .filter(PropertyOwnership::organization_id.eq(m.organization_id))
+        .filter(PropertyOwnership::property_id.eq(p.id))
+        .order_by(PropertyOwnership::start_date.desc())
+        .get()
+        .await?;
+    let today = laravel::time::today();
+    let ownership_total = crate::http::handlers::property_ownerships::current_total(&rows, today);
+    let outstanding = Decimal::from(100) - &ownership_total;
+    let owner_ids: Vec<_> = rows.iter().map(|row| row.owner_id).collect();
+    let related_owners = crate::models::Owner::query()
+        .filter(crate::models::Owner::organization_id.eq(m.organization_id))
+        .filter(crate::models::Owner::id.is_in(owner_ids))
+        .get()
+        .await?;
+    let ownership_rows: Vec<_> = rows
+        .iter()
+        .filter_map(|row| {
+            let owner = related_owners.iter().find(|owner| owner.id == row.owner_id)?;
+            let owner_name = if owner.owner_type == crate::models::OwnerType::Company {
+                owner.company_name.clone().unwrap_or_default()
+            } else {
+                format!(
+                    "{} {}",
+                    owner.first_name.as_deref().unwrap_or(""),
+                    owner.last_name.as_deref().unwrap_or("")
+                )
+            };
+            Some(json!({
+                "id": row.id.to_string(),
+                "ownerId": owner.id.to_string(),
+                "ownerName": owner_name,
+                "ownershipPercentage": row.ownership_percentage,
+                "startDate": row.start_date.to_string(),
+                "endDate": row.end_date.map(|date| date.to_string()),
+                "primaryContact": row.is_primary_contact,
+                "current": crate::http::handlers::property_ownerships::is_current(row, today),
+                "future": crate::http::handlers::property_ownerships::is_future(row, today),
+            }))
+        })
+        .collect();
+    let assigned = p
+        .community()
+        .has_where(
+            Community::assignments,
+            CommunityAssignment::organization_membership_id.eq(m.id),
+        )
+        .exists()
+        .await?;
+    let can_manage_ownerships = matches!(m.role, MembershipRole::Owner | MembershipRole::Admin)
+        || (m.role == MembershipRole::Manager && assigned);
+    let owners = crate::http::handlers::property_ownerships::owners_for(&m).await?;
     Ok(inertia::render(
         "Properties/Show",
-        props! {property=>&p,canManage=>user.can(PropertyPolicy::manage,&m).await?,canEdit=>{let a=true;user.can(PropertyPolicy::update,(&p,&m,&a)).await?},workspace=>Workspace::load(&user,Some(&m)).await?},
+        props! {
+            property => &p,
+            canManage => user.can(PropertyPolicy::manage, &m).await?,
+            canEdit => { let a = true; user.can(PropertyPolicy::update, (&p, &m, &a)).await? },
+            ownerships => ownership_rows,
+            ownershipTotal => ownership_total,
+            outstanding => outstanding,
+            canManageOwnerships => can_manage_ownerships,
+            owners => owners.iter().map(crate::http::handlers::property_ownerships::owner_option).collect::<Vec<_>>(),
+            today => today.to_string(),
+            workspace => Workspace::load(&user, Some(&m)).await?,
+        },
     ))
 }
 pub async fn edit(user: Authenticated<User>, session: Session, Params(id): Params<u64>) -> laravel::Result<Page> {

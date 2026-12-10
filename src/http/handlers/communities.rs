@@ -243,6 +243,60 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
         "inactive": Property::query().filter(Property::organization_id.eq(membership.organization_id)).filter(Property::community_id.eq(community.id)).filter(Property::status.eq(PropertyStatus::Inactive)).count().await?,
         "archived": Property::query().filter(Property::organization_id.eq(membership.organization_id)).filter(Property::community_id.eq(community.id)).filter(Property::status.eq(PropertyStatus::Archived)).count().await?,
     });
+    let community_properties = Property::query()
+        .filter(Property::organization_id.eq(membership.organization_id))
+        .filter(Property::community_id.eq(community.id))
+        .order_by(Property::reference)
+        .get()
+        .await?;
+    let property_ids: Vec<_> = community_properties.iter().map(|property| property.id).collect();
+    let ownership_rows = if property_ids.is_empty() {
+        Vec::new()
+    } else {
+        crate::models::PropertyOwnership::query()
+            .filter(crate::models::PropertyOwnership::organization_id.eq(membership.organization_id))
+            .filter(crate::models::PropertyOwnership::property_id.is_in(property_ids.clone()))
+            .order_by(crate::models::PropertyOwnership::start_date.desc())
+            .get()
+            .await?
+    };
+    let owner_ids: Vec<_> = ownership_rows.iter().map(|row| row.owner_id).collect();
+    let owners = crate::models::Owner::query()
+        .filter(crate::models::Owner::organization_id.eq(membership.organization_id))
+        .filter(crate::models::Owner::id.is_in(owner_ids))
+        .order_by(crate::models::Owner::id)
+        .get()
+        .await?;
+    let today = laravel::time::today();
+    let community_owners: Vec<_> = owners
+        .iter()
+        .map(|owner| {
+            let mut seen_properties = std::collections::BTreeSet::new();
+            let properties: Vec<_> = ownership_rows
+                .iter()
+                .filter(|row| row.owner_id == owner.id && seen_properties.insert(row.property_id))
+                .filter_map(|row| {
+                    let property = community_properties.iter().find(|property| property.id == row.property_id)?;
+                    Some(json!({
+                        "id": property.id.to_string(),
+                        "name": property.name,
+                        "reference": property.reference,
+                        "ownershipPercentage": row.ownership_percentage,
+                        "current": crate::http::handlers::property_ownerships::is_current(row, today),
+                    }))
+                })
+                .collect();
+            json!({
+                "id": owner.id.to_string(),
+                "name": if owner.owner_type == crate::models::OwnerType::Company {
+                    owner.company_name.clone().unwrap_or_default()
+                } else {
+                    format!("{} {}", owner.first_name.as_deref().unwrap_or(""), owner.last_name.as_deref().unwrap_or(""))
+                },
+                "properties": properties,
+            })
+        })
+        .collect();
     let members: Vec<_> = members
         .iter()
         .filter(|member| can_manage || assigned_ids.contains(&member.id))
@@ -261,6 +315,7 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
             members => members,
             properties => properties,
             propertyCounts => property_counts,
+            communityOwners => community_owners,
             canEdit => user.can(CommunityPolicy::update, (&community, &membership, &assigned)).await?,
             workspace => Workspace::load(&user, Some(&membership)).await?,
         },

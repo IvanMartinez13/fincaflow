@@ -180,7 +180,9 @@ async fn owners_search_filters_sort_paginate_and_restore_without_physical_deleti
     Ok(())
 }
 #[laravel::test]
-async fn only_organization_owners_and_admins_can_access_owners(app: Application) -> laravel::Result<()> {
+async fn managers_and_employees_only_see_related_owners_and_cannot_manage_owners(
+    app: Application,
+) -> laravel::Result<()> {
     let (owner, org, owner_session) = context(&app, MembershipRole::Owner).await?;
     app.post("/owners")
         .acting_as(&owner)
@@ -208,10 +210,28 @@ async fn only_organization_owners_and_admins_can_access_owners(app: Application)
             .acting_as(&user)
             .with_cookies_from(&session)
             .await
-            .assert_forbidden();
+            .assert_inertia()
+            .has_count("owners.data", 0);
         app.get(format!("/owners/{}", record.id))
             .acting_as(&user)
             .with_cookies_from(&session)
+            .await
+            .assert_not_found();
+        app.get("/owners/create")
+            .acting_as(&user)
+            .with_cookies_from(&session)
+            .await
+            .assert_forbidden();
+        app.post("/owners")
+            .acting_as(&user)
+            .with_cookies_from(&session)
+            .form(individual(""))
+            .await
+            .assert_forbidden();
+        app.patch(format!("/owners/{}/status", record.id))
+            .acting_as(&user)
+            .with_cookies_from(&session)
+            .form([("status", "archived")])
             .await
             .assert_forbidden();
     }

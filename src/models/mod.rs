@@ -5,6 +5,7 @@ mod organization;
 mod organization_membership;
 mod owner;
 mod property;
+mod property_ownership;
 mod user;
 
 pub use active_users::ActiveUsers;
@@ -17,4 +18,5 @@ pub use organization_membership::{
 };
 pub use owner::{Owner, OwnerFactory, OwnerPolicy, OwnerStatus, OwnerType};
 pub use property::{Property, PropertyFactory, PropertyPolicy, PropertyStatus, PropertyType};
+pub use property_ownership::PropertyOwnership;
 pub use user::{User, UserFactory, UserPolicy};

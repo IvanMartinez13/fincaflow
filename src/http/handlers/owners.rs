@@ -1,5 +1,8 @@
 use crate::http::{active_organization, workspace::Workspace};
-use crate::models::{OrganizationMembership, Owner, OwnerPolicy, OwnerStatus, OwnerType, User};
+use crate::models::{
+    Community, MembershipRole, OrganizationMembership, Owner, OwnerPolicy, OwnerStatus, OwnerType, Property,
+    PropertyOwnership, User,
+};
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -86,17 +89,95 @@ impl OwnerForm {
 async fn active(user: &User, session: &Session) -> laravel::Result<OrganizationMembership> {
     active_organization::resolve(user, session).await?.or_abort(404)
 }
+
+async fn related_owner_ids(membership: &OrganizationMembership) -> laravel::Result<Option<Vec<u64>>> {
+    if matches!(membership.role, MembershipRole::Owner | MembershipRole::Admin) {
+        return Ok(None);
+    }
+    let properties = crate::http::handlers::properties::accessible(membership)
+        .await?
+        .get()
+        .await?;
+    let property_ids: Vec<_> = properties.iter().map(|property| property.id).collect();
+    if property_ids.is_empty() {
+        return Ok(Some(Vec::new()));
+    }
+    let ownerships = PropertyOwnership::query()
+        .filter(PropertyOwnership::organization_id.eq(membership.organization_id))
+        .filter(PropertyOwnership::property_id.is_in(property_ids))
+        .get()
+        .await?;
+    let mut ids: Vec<_> = ownerships.iter().map(|row| row.owner_id).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(Some(ids))
+}
+
+async fn owner_ownerships(
+    membership: &OrganizationMembership,
+    owner_id: u64,
+) -> laravel::Result<Vec<serde_json::Value>> {
+    let properties = crate::http::handlers::properties::accessible(membership)
+        .await?
+        .get()
+        .await?;
+    let property_ids: Vec<_> = properties.iter().map(|property| property.id).collect();
+    if property_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let rows = PropertyOwnership::query()
+        .filter(PropertyOwnership::organization_id.eq(membership.organization_id))
+        .filter(PropertyOwnership::owner_id.eq(owner_id))
+        .filter(PropertyOwnership::property_id.is_in(property_ids.clone()))
+        .order_by(PropertyOwnership::start_date.desc())
+        .get()
+        .await?;
+    let properties = Property::query()
+        .filter(Property::organization_id.eq(membership.organization_id))
+        .filter(Property::id.is_in(property_ids))
+        .get()
+        .await?;
+    let community_ids: Vec<_> = properties.iter().map(|property| property.community_id).collect();
+    let communities = Community::query()
+        .filter(Community::organization_id.eq(membership.organization_id))
+        .filter(Community::id.is_in(community_ids))
+        .get()
+        .await?;
+    let today = laravel::time::today();
+    Ok(rows
+        .iter()
+        .filter_map(|row| {
+            let property = properties.iter().find(|property| property.id == row.property_id)?;
+            Some(json!({
+                "id": row.id.to_string(),
+                "ownership_percentage": row.ownership_percentage,
+                "start_date": row.start_date.to_string(),
+                "end_date": row.end_date.map(|date| date.to_string()),
+                "current": crate::http::handlers::property_ownerships::is_current(row, today),
+                "property": {
+                    "id": property.id.to_string(),
+                    "name": property.name,
+                    "reference": property.reference,
+                    "community": communities.iter().find(|community| community.id == property.community_id).map(|community| community.name.clone()),
+                }
+            }))
+        })
+        .collect())
+}
 pub async fn index(
     user: Authenticated<User>,
     session: Session,
     Query(filters): Query<Filters>,
 ) -> laravel::Result<Page> {
     let m = active(&user, &session).await?;
-    user.authorize(OwnerPolicy::manage, &m).await?;
-    let base = Owner::query().filter(Owner::organization_id.eq(m.organization_id));
+    let owner_ids = related_owner_ids(&m).await?;
+    let base = Owner::query()
+        .filter(Owner::organization_id.eq(m.organization_id))
+        .filter(owner_ids.as_ref().map(|ids| Owner::id.is_in(ids.clone())));
     let counts = json!({"total":base.clone().count().await?,"active":base.clone().filter(Owner::status.eq(OwnerStatus::Active)).count().await?,"inactive":base.clone().filter(Owner::status.eq(OwnerStatus::Inactive)).count().await?,"archived":base.filter(Owner::status.eq(OwnerStatus::Archived)).count().await?});
     let owners = Owner::query()
         .filter(Owner::organization_id.eq(m.organization_id))
+        .filter(owner_ids.map(|ids| Owner::id.is_in(ids)))
         .filter(filters.q.as_deref().map(|q| {
             Owner::first_name.contains(q)
                 | Owner::last_name.contains(q)
@@ -117,7 +198,13 @@ pub async fn index(
         .with_query_string();
     Ok(inertia::render(
         "Owners/Index",
-        props! {owners=>owners,counts=>counts,filters=>json!({"q":filters.q,"status":filters.status,"owner_type":filters.owner_type,"sort":filters.sort}),workspace=>Workspace::load(&user,Some(&m)).await?},
+        props! {
+            owners => owners,
+            counts => counts,
+            filters => json!({"q":filters.q,"status":filters.status,"owner_type":filters.owner_type,"sort":filters.sort}),
+            canManage => user.can(OwnerPolicy::manage, &m).await?,
+            workspace => Workspace::load(&user,Some(&m)).await?,
+        },
     ))
 }
 pub async fn create(user: Authenticated<User>, session: Session) -> laravel::Result<Page> {
@@ -164,27 +251,39 @@ pub async fn store(
     let owner = result?;
     Ok(redirect!(show, owner.id).with("status", "Propietario creado."))
 }
-async fn find(user: &User, m: &OrganizationMembership, id: u64) -> laravel::Result<Owner> {
+async fn find(user: &User, m: &OrganizationMembership, id: u64) -> laravel::Result<(Owner, bool)> {
+    let owner_ids = related_owner_ids(m).await?;
     let owner = Owner::query()
         .filter(Owner::organization_id.eq(m.organization_id))
         .filter(Owner::id.eq(super::supported_id(id)?))
         .first()
         .await?
         .or_abort(404)?;
-    user.authorize(OwnerPolicy::view, (&owner, m)).await?;
-    Ok(owner)
+    let related = owner_ids.is_none_or(|ids| ids.contains(&owner.id));
+    if !related {
+        return Err(laravel::abort(404));
+    }
+    user.authorize(OwnerPolicy::view, (&owner, m, &related)).await?;
+    Ok((owner, related))
 }
 pub async fn show(user: Authenticated<User>, session: Session, Params(id): Params<u64>) -> laravel::Result<Page> {
     let m = active(&user, &session).await?;
-    let owner = find(&user, &m, id).await?;
+    let (owner, _) = find(&user, &m, id).await?;
+    let ownerships = owner_ownerships(&m, owner.id).await?;
     Ok(inertia::render(
         "Owners/Show",
-        props! {owner=>owner,workspace=>Workspace::load(&user,Some(&m)).await?},
+        props! {
+            owner => owner,
+            ownerships => ownerships,
+            canManage => user.can(OwnerPolicy::manage, &m).await?,
+            workspace => Workspace::load(&user,Some(&m)).await?,
+        },
     ))
 }
 pub async fn edit(user: Authenticated<User>, session: Session, Params(id): Params<u64>) -> laravel::Result<Page> {
     let m = active(&user, &session).await?;
-    let owner = find(&user, &m, id).await?;
+    user.authorize(OwnerPolicy::manage, &m).await?;
+    let (owner, _) = find(&user, &m, id).await?;
     Ok(inertia::render(
         "Owners/Form",
         props! {owner=>owner,workspace=>Workspace::load(&user,Some(&m)).await?},
@@ -197,7 +296,8 @@ pub async fn update(
     Valid(form): Valid<OwnerForm>,
 ) -> laravel::Result<Redirect> {
     let m = active(&user, &session).await?;
-    let mut owner = find(&user, &m, id).await?;
+    user.authorize(OwnerPolicy::manage, &m).await?;
+    let (mut owner, _) = find(&user, &m, id).await?;
     form.validate_identity()?;
     let first_name = form.individual_first_name();
     let last_name = form.individual_last_name();
@@ -238,7 +338,8 @@ pub async fn status(
 ) -> laravel::Result<Redirect> {
     let m = active(&user, &session).await?;
     user.authorize(OwnerPolicy::manage, &m).await?;
-    let mut owner = find(&user, &m, id).await?;
+    user.authorize(OwnerPolicy::manage, &m).await?;
+    let (mut owner, _) = find(&user, &m, id).await?;
     update!(owner { status: form.status }).await?;
     Ok(redirect!(show, id).with("status", "Estado actualizado."))
 }

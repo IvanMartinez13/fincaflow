@@ -7,19 +7,23 @@ export default function Index({
     owners,
     counts,
     filters,
+    canManage,
 }: {
     owners: { data: Owner[]; prev_page_url: string | null; next_page_url: string | null };
     counts: Record<string, number>;
     filters: Record<string, string | null>;
+    canManage: boolean;
 }) {
     return (
         <>
             <PageHeader
                 title="Propietarios"
                 actions={
-                    <Link className="ui-button ui-button-primary" href="/owners/create">
-                        Nuevo propietario
-                    </Link>
+                    canManage && (
+                        <Link className="ui-button ui-button-primary" href="/owners/create">
+                            Nuevo propietario
+                        </Link>
+                    )
                 }
             />
             <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
