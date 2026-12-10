@@ -29,6 +29,9 @@ const titles: Record<string, string> = {
     'Communities/Index': 'Comunidades',
     'Communities/Form': 'Comunidad',
     'Communities/Show': 'Comunidad',
+    'Properties/Index': 'Inmuebles',
+    'Properties/Form': 'Inmueble',
+    'Properties/Show': 'Inmueble',
     'Organizations/Select': 'Organizaciones',
     'Organizations/Members': 'Equipo',
     'Organizations/Invitations': 'Invitaciones',
@@ -235,7 +238,8 @@ function Sidebar({
                 {item('Panel principal', '/dashboard', component === 'Dashboard', IconLayoutDashboard)}
                 {workspace.active &&
                     item('Comunidades', '/communities', component.startsWith('Communities/'), IconBuildingCommunity)}
-                {sections.map(upcoming)}
+                {item('Inmuebles', '/properties', component.startsWith('Properties/'), IconDoor)}
+                {sections.filter((section) => section.label !== 'Inmuebles').map(upcoming)}
                 {workspace.canViewMembers &&
                     memberPath &&
                     item('Equipo', memberPath, component === 'Organizations/Members', IconUsers)}

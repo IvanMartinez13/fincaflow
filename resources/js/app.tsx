@@ -8,7 +8,10 @@ void createInertiaApp({
     serverHead: true,
     layout: (name) => {
         if (name.startsWith('Admin/')) return AdminLayout;
-        return name === 'Dashboard' || name.startsWith('Organizations/') || name.startsWith('Communities/')
+        return name === 'Dashboard' ||
+            name.startsWith('Organizations/') ||
+            name.startsWith('Communities/') ||
+            name.startsWith('Properties/')
             ? AppLayout
             : undefined;
     },

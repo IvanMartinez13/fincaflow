@@ -9,11 +9,19 @@ export default function Show({
     canEdit,
     canManage,
     members,
+    properties,
+    propertyCounts,
 }: {
     community: Community;
     canEdit: boolean;
     canManage: boolean;
     members: { id: string; name: string; assigned: boolean }[];
+    properties: {
+        data: { id: string; reference: string; property_type: string; name: string | null; status: string }[];
+        next_page_url: string | null;
+        prev_page_url: string | null;
+    };
+    propertyCounts: Record<string, number>;
 }) {
     const [status, setStatus] = useState(community.status);
     return (
@@ -66,6 +74,61 @@ export default function Show({
                         </div>
                     ))}
                 </dl>
+            </Card>
+            <Card className="mt-5 overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                    <div>
+                        <h2 className="text-lg font-semibold">Inmuebles</h2>
+                        <p className="text-sm text-muted">
+                            {propertyCounts.total} en total · {propertyCounts.active} activos ·{' '}
+                            {propertyCounts.inactive} inactivos · {propertyCounts.archived} archivados
+                        </p>
+                    </div>
+                    {canManage && (
+                        <Link
+                            className="ui-button ui-button-primary"
+                            href={`/properties/create?community_id=${community.id}`}
+                        >
+                            Nuevo inmueble
+                        </Link>
+                    )}
+                </div>
+                {properties.data.length ? (
+                    <div className="divide-y divide-line">
+                        {properties.data.map((property) => (
+                            <Link
+                                key={property.id}
+                                href={`/properties/${property.id}`}
+                                className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-canvas"
+                            >
+                                <span>
+                                    {property.name || property.reference}{' '}
+                                    <span className="text-muted">· {property.reference}</span>
+                                </span>
+                                <span className="text-sm text-muted">{property.status}</span>
+                            </Link>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="px-5 pb-5 text-sm text-muted">Todavía no hay inmuebles en esta comunidad.</p>
+                )}
+                {(properties.prev_page_url || properties.next_page_url) && (
+                    <nav
+                        aria-label="Paginación de inmuebles"
+                        className="flex justify-end gap-2 border-t border-line p-4"
+                    >
+                        {properties.prev_page_url && (
+                            <Link className="ui-button ui-button-outline" href={properties.prev_page_url}>
+                                Anterior
+                            </Link>
+                        )}
+                        {properties.next_page_url && (
+                            <Link className="ui-button ui-button-outline" href={properties.next_page_url}>
+                                Siguiente
+                            </Link>
+                        )}
+                    </nav>
+                )}
             </Card>
             {canManage && (
                 <Card className="mt-5 p-5">

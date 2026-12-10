@@ -30,6 +30,10 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         Some(membership) => Some(super::communities::accessible(membership).count().await?),
         None => None,
     };
+    let property_count = match active.as_ref() {
+        Some(membership) => super::properties::accessible(membership).await?.count().await?,
+        None => 0,
+    };
     let page = inertia::render(
         "Dashboard",
         props! {
@@ -37,6 +41,7 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
             userEmail => &user.email,
             organization => organization,
             communityCount => community_count,
+            propertyCount => property_count,
             workspace => workspace,
         },
     );

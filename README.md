@@ -119,3 +119,7 @@ Laravel for Rust is open-sourced software licensed under the [MIT license](https
 En el espacio de una gestoría, **Comunidades** permite consultar las comunidades accesibles, filtrar por municipio y estado, y buscar por nombre, referencia, NIF o dirección. Titulares y administradores pueden crear comunidades, cambiar su estado y gestionar las asignaciones del equipo. Los gestores pueden editar las comunidades asignadas y los empleados pueden consultarlas. El acceso operativo requiere una membresía activa de la gestoría.
 
 Para activar el módulo en una instalación existente, ejecuta `cargo run -- migrate`. Los cambios de estado conservan la comunidad y sus datos. La referencia es única dentro de cada gestoría.
+
+## Inmuebles
+
+El módulo de **Inmuebles** permite registrar unidades ligadas a una comunidad, con referencia única por comunidad, tipo, ubicación, referencia catastral, superficies y coeficiente de participación exactos. El acceso respeta la organización activa y las comunidades asignadas; su esquema se instala con `cargo run -- migrate`.

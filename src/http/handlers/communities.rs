@@ -10,7 +10,7 @@ use serde_json::json;
 use crate::http::{active_organization, workspace::Workspace};
 use crate::models::{
     Community, CommunityAssignment, CommunityPolicy, CommunityStatus, MembershipRole, MembershipStatus,
-    OrganizationMembership, User,
+    OrganizationMembership, Property, PropertyStatus, User,
 };
 
 #[laravel::query]
@@ -230,6 +230,19 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
         .iter()
         .map(|assignment| assignment.organization_membership_id)
         .collect();
+    let properties = Property::query()
+        .filter(Property::organization_id.eq(membership.organization_id))
+        .filter(Property::community_id.eq(community.id))
+        .order_by(Property::reference)
+        .simple_paginate(10)
+        .await?
+        .with_query_string();
+    let property_counts = json!({
+        "total": Property::query().filter(Property::organization_id.eq(membership.organization_id)).filter(Property::community_id.eq(community.id)).count().await?,
+        "active": Property::query().filter(Property::organization_id.eq(membership.organization_id)).filter(Property::community_id.eq(community.id)).filter(Property::status.eq(PropertyStatus::Active)).count().await?,
+        "inactive": Property::query().filter(Property::organization_id.eq(membership.organization_id)).filter(Property::community_id.eq(community.id)).filter(Property::status.eq(PropertyStatus::Inactive)).count().await?,
+        "archived": Property::query().filter(Property::organization_id.eq(membership.organization_id)).filter(Property::community_id.eq(community.id)).filter(Property::status.eq(PropertyStatus::Archived)).count().await?,
+    });
     let members: Vec<_> = members
         .iter()
         .filter(|member| can_manage || assigned_ids.contains(&member.id))
@@ -246,6 +259,8 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
             community => &community,
             canManage => can_manage,
             members => members,
+            properties => properties,
+            propertyCounts => property_counts,
             canEdit => user.can(CommunityPolicy::update, (&community, &membership, &assigned)).await?,
             workspace => Workspace::load(&user, Some(&membership)).await?,
         },

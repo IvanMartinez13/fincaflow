@@ -5,12 +5,13 @@ import { type OrganizationOption, roleLabels } from '../types/organization';
 
 interface Props {
     communityCount: number | null;
+    propertyCount: number;
     userName: string;
     userEmail: string;
     organization: (OrganizationOption & { canViewMembers: boolean }) | null;
 }
 
-export default function Dashboard({ userName, userEmail, organization, communityCount }: Props) {
+export default function Dashboard({ userName, userEmail, organization, communityCount, propertyCount }: Props) {
     return (
         <>
             <PageHeader
@@ -71,6 +72,13 @@ export default function Dashboard({ userName, userEmail, organization, community
                         <p className="mt-1 text-2xl font-semibold">{communityCount}</p>
                         <Link className="text-link" href="/communities">
                             Ver comunidades
+                        </Link>
+                    </Card>
+                    <Card className="p-5 sm:p-6 xl:col-span-2">
+                        <h2 className="text-sm text-muted">Inmuebles accesibles</h2>
+                        <p className="mt-1 text-2xl font-semibold">{propertyCount}</p>
+                        <Link className="text-link" href="/properties">
+                            Ver inmuebles
                         </Link>
                     </Card>
                     {organization.canViewMembers && (

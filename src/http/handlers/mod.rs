@@ -9,6 +9,7 @@ pub mod membership_deactivations;
 pub mod organization_members;
 pub mod password_reset_links;
 pub mod passwords;
+pub mod properties;
 pub mod sessions;
 
 pub fn supported_id(id: u64) -> laravel::Result<u64> {
