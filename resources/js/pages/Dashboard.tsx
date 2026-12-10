@@ -4,12 +4,13 @@ import { Badge, Card, EmptyState, PageHeader } from '../components/ui/primitives
 import { type OrganizationOption, roleLabels } from '../types/organization';
 
 interface Props {
+    communityCount: number | null;
     userName: string;
     userEmail: string;
     organization: (OrganizationOption & { canViewMembers: boolean }) | null;
 }
 
-export default function Dashboard({ userName, userEmail, organization }: Props) {
+export default function Dashboard({ userName, userEmail, organization, communityCount }: Props) {
     return (
         <>
             <PageHeader
@@ -64,6 +65,13 @@ export default function Dashboard({ userName, userEmail, organization }: Props) 
                                 <p className="mt-0.5 text-sm wrap-break-word text-muted">{userEmail}</p>
                             </div>
                         </div>
+                    </Card>
+                    <Card className="p-5 sm:p-6 xl:col-span-2">
+                        <h2 className="text-sm text-muted">Comunidades accesibles</h2>
+                        <p className="mt-1 text-2xl font-semibold">{communityCount}</p>
+                        <Link className="text-link" href="/communities">
+                            Ver comunidades
+                        </Link>
                     </Card>
                     {organization.canViewMembers && (
                         <Card className="p-5 sm:p-6 xl:col-span-2">

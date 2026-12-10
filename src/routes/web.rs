@@ -3,7 +3,7 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    active_organizations, admin, dashboard, invitation_acceptances, invitation_resends, invitations,
+    active_organizations, admin, communities, dashboard, invitation_acceptances, invitation_resends, invitations,
     membership_deactivations, organization_members, password_reset_links, passwords, sessions,
 };
 
@@ -59,6 +59,15 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/invitations/continue", invitation_acceptances::continue_after_login);
         route.get("/dashboard", dashboard::show);
+        route.get("/communities", communities::index);
+        route.get("/communities/create", communities::create);
+        route.post("/communities", communities::store);
+        route.get("/communities/{id}", communities::show);
+        route.get("/communities/{id}/edit", communities::edit);
+        route.patch("/communities/{id}", communities::update);
+        route.patch("/communities/{id}/status", communities::status);
+        route.post("/communities/{id}/members/{member_id}", communities::assign);
+        route.delete("/communities/{id}/members/{member_id}", communities::unassign);
         route.get("/organizations", active_organizations::index);
         route.post("/active-organization", active_organizations::store);
         route.get("/organizations/{slug}/members", organization_members::index);

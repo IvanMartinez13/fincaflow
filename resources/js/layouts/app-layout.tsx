@@ -26,13 +26,15 @@ import { type Workspace, roleLabels } from '../types/organization';
 
 const titles: Record<string, string> = {
     Dashboard: 'Panel principal',
+    'Communities/Index': 'Comunidades',
+    'Communities/Form': 'Comunidad',
+    'Communities/Show': 'Comunidad',
     'Organizations/Select': 'Organizaciones',
     'Organizations/Members': 'Equipo',
     'Organizations/Invitations': 'Invitaciones',
 };
 
 const sections = [
-    { label: 'Comunidades', icon: IconBuildingCommunity },
     { label: 'Inmuebles', icon: IconDoor },
     { label: 'Propietarios', icon: IconUsers },
     { label: 'Incidencias', icon: IconTool },
@@ -231,6 +233,8 @@ function Sidebar({
             </div>
             <nav aria-label="Navegación principal" className="mt-5 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
                 {item('Panel principal', '/dashboard', component === 'Dashboard', IconLayoutDashboard)}
+                {workspace.active &&
+                    item('Comunidades', '/communities', component.startsWith('Communities/'), IconBuildingCommunity)}
                 {sections.map(upcoming)}
                 {workspace.canViewMembers &&
                     memberPath &&

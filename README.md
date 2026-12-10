@@ -113,3 +113,9 @@ Please review [our security policy](https://github.com/laravel/rust/security/pol
 ## License
 
 Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Comunidades
+
+En el espacio de una gestoría, **Comunidades** permite consultar las comunidades accesibles, filtrar por municipio y estado, y buscar por nombre, referencia, NIF o dirección. Titulares y administradores pueden crear comunidades, cambiar su estado y gestionar las asignaciones del equipo. Los gestores pueden editar las comunidades asignadas y los empleados pueden consultarlas. El acceso operativo requiere una membresía activa de la gestoría.
+
+Para activar el módulo en una instalación existente, ejecuta `cargo run -- migrate`. Los cambios de estado conservan la comunidad y sus datos. La referencia es única dentro de cada gestoría.

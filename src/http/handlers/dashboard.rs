@@ -26,12 +26,17 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         })
     });
 
+    let community_count = match active.as_ref() {
+        Some(membership) => Some(super::communities::accessible(membership).count().await?),
+        None => None,
+    };
     let page = inertia::render(
         "Dashboard",
         props! {
             userName => &user.name,
             userEmail => &user.email,
             organization => organization,
+            communityCount => community_count,
             workspace => workspace,
         },
     );
