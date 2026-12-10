@@ -1,4 +1,5 @@
 mod inspire;
+mod organizations;
 mod users;
 
 use laravel::schedule::{self, Schedule};

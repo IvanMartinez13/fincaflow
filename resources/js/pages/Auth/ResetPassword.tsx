@@ -14,10 +14,7 @@ export default function ResetPassword({ reset, status }: Props) {
                 title="Enlace de recuperación no válido"
                 description="Es posible que el enlace haya caducado o ya se haya utilizado."
             >
-                <Link
-                    href="/forgot-password"
-                    className="text-sm font-medium text-emerald-800 underline underline-offset-4"
-                >
+                <Link href="/forgot-password" className="text-sm font-medium text-link">
                     Solicitar un enlace nuevo
                 </Link>
             </AuthLayout>
@@ -38,7 +35,7 @@ export default function ResetPassword({ reset, status }: Props) {
                     <>
                         <input type="hidden" name="token" value={reset.token} />
                         {errors.token && (
-                            <p role="alert" className="text-sm text-red-700">
+                            <p role="alert" className="text-sm text-danger-ink">
                                 {errors.token}
                             </p>
                         )}
@@ -60,7 +57,7 @@ export default function ResetPassword({ reset, status }: Props) {
                             required
                             error={errors.password}
                         />
-                        <p id="password-hint" className="-mt-2 text-sm text-slate-600">
+                        <p id="password-hint" className="-mt-2 text-sm text-muted">
                             Usa al menos 12 caracteres.
                         </p>
                         <AuthField
@@ -79,7 +76,7 @@ export default function ResetPassword({ reset, status }: Props) {
                     </>
                 )}
             </Form>
-            <Link href="/forgot-password" className="text-sm font-medium text-emerald-800 underline underline-offset-4">
+            <Link href="/forgot-password" className="text-sm font-medium text-link">
                 Solicitar otro enlace
             </Link>
         </AuthLayout>

@@ -1,53 +1,57 @@
-import type { ComponentProps } from 'react';
+import { IconEye, IconEyeOff } from '@tabler/icons-react';
+import { type ComponentProps, useState } from 'react';
+import { Alert, Button, Field } from './ui/primitives';
 
 export function AuthField({
     name,
     label,
     error,
+    type,
     ...input
 }: ComponentProps<'input'> & { name: string; label: string; error?: string }) {
+    const [revealed, setRevealed] = useState(false);
+    const isPassword = type === 'password';
+    const describedBy = [input['aria-describedby'], error && name + '-error'].filter(Boolean).join(' ');
+
     return (
-        <div className="grid gap-1.5">
-            <label htmlFor={name} className="text-sm font-medium text-slate-800">
-                {label}
-            </label>
-            <input
-                {...input}
-                id={name}
-                name={name}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? name + '-error' : input['aria-describedby']}
-                className="min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 outline-none focus-visible:border-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-700/25 read-only:bg-slate-50 aria-invalid:border-red-600"
-            />
-            {error && (
-                <p id={name + '-error'} role="alert" className="text-sm text-red-700">
-                    {error}
-                </p>
-            )}
-        </div>
+        <Field id={name} label={label} error={error}>
+            <div className="relative">
+                <input
+                    {...input}
+                    id={name}
+                    name={name}
+                    type={isPassword && revealed ? 'text' : type}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={describedBy || undefined}
+                    className={'ui-field ' + (isPassword ? 'pr-12' : '')}
+                />
+                {isPassword && (
+                    <button
+                        type="button"
+                        onClick={() => setRevealed(!revealed)}
+                        aria-label={revealed ? 'Ocultar ' + label.toLowerCase() : 'Mostrar ' + label.toLowerCase()}
+                        className="absolute inset-y-0 right-1 grid w-10 cursor-pointer place-items-center rounded-lg text-muted hover:text-ink"
+                    >
+                        {revealed ? (
+                            <IconEyeOff aria-hidden className="size-4" />
+                        ) : (
+                            <IconEye aria-hidden className="size-4" />
+                        )}
+                    </button>
+                )}
+            </div>
+        </Field>
     );
 }
 
 export function AuthSubmit({ processing, label, pending }: { processing: boolean; label: string; pending: string }) {
     return (
-        <button
-            type="submit"
-            disabled={processing}
-            aria-busy={processing}
-            className="w-full cursor-pointer rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-wait disabled:opacity-70"
-        >
+        <Button type="submit" className="w-full" busy={processing}>
             {processing ? pending : label}
-        </button>
+        </Button>
     );
 }
 
 export function AuthStatus({ status }: { status?: string | null }) {
-    return status ? (
-        <p
-            role="status"
-            className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-950"
-        >
-            {status}
-        </p>
-    ) : null;
+    return status ? <Alert>{status}</Alert> : null;
 }

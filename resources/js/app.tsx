@@ -1,10 +1,13 @@
+import '@fontsource-variable/inter';
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
+import AppLayout from './layouts/app-layout';
 
 void createInertiaApp({
     serverHead: true,
+    layout: (name) => (name === 'Dashboard' || name.startsWith('Organizations/') ? AppLayout : undefined),
     progress: {
-        color: '#047857',
+        color: 'var(--color-primary)',
     },
 });
 

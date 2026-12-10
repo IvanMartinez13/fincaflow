@@ -24,7 +24,7 @@ export default function ForgotPassword({ status }: { status?: string | null }) {
                     </>
                 )}
             </Form>
-            <Link href="/login" className="text-sm font-medium text-emerald-800 underline underline-offset-4">
+            <Link href="/login" className="text-sm font-medium text-link">
                 Volver al inicio de sesión
             </Link>
         </AuthLayout>

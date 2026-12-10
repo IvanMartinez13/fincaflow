@@ -15,7 +15,7 @@ export default function Error({ error }: { error: { status: number } }) {
 
     return (
         <AuthLayout title={title} description={description}>
-            <Link href="/" className="text-sm font-medium text-emerald-800 underline underline-offset-4">
+            <Link href="/" className="text-sm font-medium text-link">
                 Volver al inicio
             </Link>
         </AuthLayout>

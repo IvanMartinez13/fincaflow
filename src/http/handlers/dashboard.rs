@@ -1,9 +1,40 @@
 use laravel::auth::Authenticated;
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, props};
+use laravel::prelude::*;
+use serde_json::json;
 
+use crate::http::active_organization;
+use crate::http::workspace::Workspace;
 use crate::models::User;
 
+use super::active_organizations;
+
 #[laravel::auth::page(home)]
-pub async fn show(user: Authenticated<User>) -> Page {
-    inertia::render("Dashboard", props! { userName => &user.name, userEmail => &user.email })
+pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Result<Response> {
+    let active = active_organization::resolve(&user, &session).await?;
+    let workspace = Workspace::load(&user, active.as_ref()).await?;
+    if active.is_none() && !workspace.organizations.is_empty() {
+        return Ok(redirect!(active_organizations::index).into_response());
+    }
+
+    let organization = active.as_ref().map(|membership| {
+        json!({
+            "name": membership.organization.name,
+            "slug": membership.organization.slug,
+            "role": membership.role,
+            "canViewMembers": workspace.can_view_members,
+        })
+    });
+
+    let page = inertia::render(
+        "Dashboard",
+        props! {
+            userName => &user.name,
+            userEmail => &user.email,
+            organization => organization,
+            workspace => workspace,
+        },
+    );
+
+    Ok(page.into_response())
 }

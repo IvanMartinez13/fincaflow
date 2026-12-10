@@ -16,9 +16,32 @@ En local, `MAIL_MAILER=log` escribe el enlace en la salida del trabajador de col
 
 Para enviar correos reales, configura un proveedor como Resend mediante `MAIL_MAILER=resend`, `RESEND_API_KEY` y `MAIL_FROM_ADDRESS` con un remitente verificado. En producción, utiliza HTTPS, configura la URL pública en `APP_URL`, conserva `SESSION_DRIVER=database` con `SESSION_ENCRYPT=true` y utiliza una caché compartida para los enlaces y los límites de intentos.
 
-### Pruebas de autenticación
+## Organizaciones
 
-Ejecuta `cargo test`. Para separar también la conexión, apunta `DATABASE_URL` en `.env.testing` a una base de pruebas. Laravel crea copias numeradas con `refresh_database()` y revierte los cambios de cada prueba. El rol de PostgreSQL necesita permiso para crear esas copias.
+Aplica la migración con `cargo run -- migrate`. En el entorno local, crea una gestoría y asígnala a una cuenta existente:
+
+```sh
+cargo run -- organization:create
+```
+
+El comando pide el nombre, el identificador de URL (`slug`) y el correo de la persona titular. La organización y su primera membresía activa se crean en una sola transacción. Si todavía no hay una cuenta, créala primero con `cargo run -- user:create`.
+
+Al entrar en el panel, se pide seleccionar una organización si hay alguna disponible. Desde el panel puedes cambiar de gestoría. Una cuenta puede tener un rol distinto en cada una.
+
+| Rol | Acceso al panel | Ver miembros | Desactivar membresías |
+| --- | --- | --- | --- |
+| Titular (`owner`) | Sí | Sí | Sí |
+| Administrador (`admin`) | Sí | Sí | |
+| Gestor (`manager`) | Sí | | |
+| Empleado (`employee`) | Sí | | |
+
+El panel y las rutas de miembros vuelven a consultar la membresía y el estado de la organización en cada petición. La sesión conserva solo el ID seleccionado. Las rutas de miembros también comprueban que el identificador de la URL coincida con la organización activa. Un titular puede desactivar una membresía si queda al menos otro titular activo cuando la persona afectada es titular.
+
+La base PostgreSQL es compartida. En los próximos recursos, usa el resolvedor de organización activa y filtra cada consulta por la organización autorizada. Para cambios de titularidad, usa la misma transacción y bloqueo sobre la fila de la organización. Las restricciones de PostgreSQL cubren claves, estados, roles y duplicados. La regla de conservar un titular se aplica en las operaciones de la aplicación.
+
+### Pruebas
+
+Ejecuta `cargo test` con `DATABASE_URL` apuntando a una base de pruebas independiente. También puedes definir esa conexión en `.env.testing`. Laravel crea copias numeradas con `refresh_database()` y revierte los cambios de cada prueba. El rol de PostgreSQL necesita permiso para crear esas copias.
 
 ## About Laravel
 

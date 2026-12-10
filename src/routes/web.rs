@@ -2,7 +2,10 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, password_reset_links, passwords, sessions};
+use crate::http::handlers::{
+    active_organizations, dashboard, membership_deactivations, organization_members, password_reset_links, passwords,
+    sessions,
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/", async || redirect!(dashboard::show));
@@ -26,6 +29,13 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/dashboard", dashboard::show);
+        route.get("/organizations", active_organizations::index);
+        route.post("/active-organization", active_organizations::store);
+        route.get("/organizations/{slug}/members", organization_members::index);
+        route.post(
+            "/organizations/{slug}/members/{membership_id}/deactivation",
+            membership_deactivations::store,
+        );
         route.post("/logout", sessions::destroy);
     });
 

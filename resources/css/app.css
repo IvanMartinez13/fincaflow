@@ -1,14 +1,78 @@
 @import 'tailwindcss';
 
 @source '../js';
-
 @source not '../../src';
 @source not '../../storage';
 @source not '../../target';
 
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --color-primary: #0d9488;
+    --color-secondary: #0f766e;
+    --color-sidebar: #0f172a;
+    --color-canvas: #f8fafc;
+    --color-surface: #ffffff;
+    --color-ink: #1e293b;
+    --color-muted: #64748b;
+    --color-line: #e2e8f0;
+    --color-success: #16a34a;
+    --color-warning: #d97706;
+    --color-danger: #dc2626;
+    --color-info: #0284c7;
+    --color-sidebar-ink: #cbd5e1;
+    --color-sidebar-muted: #94a3b8;
+    --color-sidebar-raised: #1e293b;
+    --color-sidebar-line: #334155;
+    --color-sidebar-active: #5eead4;
+    --color-primary-soft: #f0fdfa;
+    --color-success-soft: #f0fdf4;
+    --color-success-ink: #166534;
+    --color-warning-soft: #fffbeb;
+    --color-warning-ink: #92400e;
+    --color-danger-soft: #fef2f2;
+    --color-danger-ink: #991b1b;
+    --color-info-soft: #f0f9ff;
+    --color-info-ink: #075985;
+}
+
+@layer base {
+    body {
+        @apply bg-canvas text-ink;
+    }
+
+    :where(a, button, input, select):focus-visible {
+        @apply outline-2 outline-offset-2 outline-primary;
+    }
+}
+
+@layer components {
+    .ui-button {
+        @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold outline-offset-2 disabled:pointer-events-none disabled:opacity-55;
+    }
+
+    .ui-button-primary {
+        @apply bg-secondary text-surface hover:bg-secondary/90;
+    }
+
+    .ui-button-outline {
+        @apply border border-line bg-surface text-ink hover:bg-canvas;
+    }
+
+    .ui-button-danger {
+        @apply bg-danger-ink text-surface hover:bg-danger-ink/90;
+    }
+
+    .ui-field {
+        @apply min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink read-only:bg-canvas aria-invalid:border-danger sm:text-sm;
+    }
+
+    .text-link {
+        @apply font-semibold text-secondary underline-offset-4 hover:underline;
+    }
+}
+
+.workspace-toast {
+    --normal-bg: var(--color-surface);
+    --normal-text: var(--color-ink);
+    --normal-border: var(--color-line);
 }
