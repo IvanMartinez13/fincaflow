@@ -5,7 +5,7 @@ use serde_json::json;
 
 use crate::http::active_organization;
 use crate::http::workspace::Workspace;
-use crate::models::User;
+use crate::models::{MembershipRole, Owner, User};
 
 use super::active_organizations;
 
@@ -34,6 +34,15 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         Some(membership) => super::properties::accessible(membership).await?.count().await?,
         None => 0,
     };
+    let owner_count = match active.as_ref() {
+        Some(membership) if matches!(membership.role, MembershipRole::Owner | MembershipRole::Admin) => {
+            Owner::query()
+                .filter(Owner::organization_id.eq(membership.organization_id))
+                .count()
+                .await?
+        }
+        _ => 0,
+    };
     let page = inertia::render(
         "Dashboard",
         props! {
@@ -42,6 +51,7 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
             organization => organization,
             communityCount => community_count,
             propertyCount => property_count,
+            ownerCount => owner_count,
             workspace => workspace,
         },
     );

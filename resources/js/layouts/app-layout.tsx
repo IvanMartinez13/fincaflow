@@ -32,6 +32,9 @@ const titles: Record<string, string> = {
     'Properties/Index': 'Inmuebles',
     'Properties/Form': 'Inmueble',
     'Properties/Show': 'Inmueble',
+    'Owners/Index': 'Propietarios',
+    'Owners/Form': 'Propietario',
+    'Owners/Show': 'Propietario',
     'Organizations/Select': 'Organizaciones',
     'Organizations/Members': 'Equipo',
     'Organizations/Invitations': 'Invitaciones',
@@ -239,7 +242,11 @@ function Sidebar({
                 {workspace.active &&
                     item('Comunidades', '/communities', component.startsWith('Communities/'), IconBuildingCommunity)}
                 {item('Inmuebles', '/properties', component.startsWith('Properties/'), IconDoor)}
-                {sections.filter((section) => section.label !== 'Inmuebles').map(upcoming)}
+                {workspace.canManageOwners &&
+                    item('Propietarios', '/owners', component.startsWith('Owners/'), IconUsers)}
+                {sections
+                    .filter((section) => section.label !== 'Inmuebles' && section.label !== 'Propietarios')
+                    .map(upcoming)}
                 {workspace.canViewMembers &&
                     memberPath &&
                     item('Equipo', memberPath, component === 'Organizations/Members', IconUsers)}

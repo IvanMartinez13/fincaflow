@@ -123,3 +123,7 @@ Para activar el módulo en una instalación existente, ejecuta `cargo run -- mig
 ## Inmuebles
 
 El módulo de **Inmuebles** permite registrar unidades ligadas a una comunidad, con referencia única por comunidad, tipo, ubicación, referencia catastral, superficies y coeficiente de participación exactos. El acceso respeta la organización activa y las comunidades asignadas; su esquema se instala con `cargo run -- migrate`.
+
+## Propietarios
+
+El módulo de **Propietarios** gestiona personas físicas y jurídicas de forma independiente de las cuentas de usuario. Los identificadores fiscales se normalizan y son únicos por organización cuando se proporcionan; se aceptan documentos fiscales extranjeros. Solo titulares y administradores pueden consultar y gestionar estos registros. Los cambios de estado conservan los datos y permiten reactivar registros archivados.

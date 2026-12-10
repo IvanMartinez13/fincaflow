@@ -3,6 +3,7 @@ mod community;
 mod invitation;
 mod organization;
 mod organization_membership;
+mod owner;
 mod property;
 mod user;
 
@@ -14,5 +15,6 @@ pub use organization_membership::{
     MembershipRole, MembershipStatus, OrganizationMembership, OrganizationMembershipFactory,
     OrganizationMembershipPolicy,
 };
+pub use owner::{Owner, OwnerFactory, OwnerPolicy, OwnerStatus, OwnerType};
 pub use property::{Property, PropertyFactory, PropertyPolicy, PropertyStatus, PropertyType};
 pub use user::{User, UserFactory, UserPolicy};

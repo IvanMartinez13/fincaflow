@@ -6,12 +6,20 @@ import { type OrganizationOption, roleLabels } from '../types/organization';
 interface Props {
     communityCount: number | null;
     propertyCount: number;
+    ownerCount: number;
     userName: string;
     userEmail: string;
     organization: (OrganizationOption & { canViewMembers: boolean }) | null;
 }
 
-export default function Dashboard({ userName, userEmail, organization, communityCount, propertyCount }: Props) {
+export default function Dashboard({
+    userName,
+    userEmail,
+    organization,
+    communityCount,
+    propertyCount,
+    ownerCount,
+}: Props) {
     return (
         <>
             <PageHeader
@@ -81,6 +89,15 @@ export default function Dashboard({ userName, userEmail, organization, community
                             Ver inmuebles
                         </Link>
                     </Card>
+                    {organization && (organization.role === 'owner' || organization.role === 'admin') && (
+                        <Card className="p-5 sm:p-6 xl:col-span-2">
+                            <h2 className="text-sm text-muted">Propietarios</h2>
+                            <p className="mt-1 text-2xl font-semibold">{ownerCount}</p>
+                            <Link className="text-link" href="/owners">
+                                Ver propietarios
+                            </Link>
+                        </Card>
+                    )}
                     {organization.canViewMembers && (
                         <Card className="p-5 sm:p-6 xl:col-span-2">
                             <h2 className="mb-4 text-base font-semibold">Equipo</h2>

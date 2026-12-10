@@ -28,6 +28,7 @@ pub struct Workspace<'a> {
     pub organizations: Vec<OrganizationOption>,
     active: Option<OrganizationOption>,
     pub can_view_members: bool,
+    pub can_manage_owners: bool,
 }
 
 impl<'a> Workspace<'a> {
@@ -42,6 +43,10 @@ impl<'a> Workspace<'a> {
             Some(membership) => user.can(OrganizationMembershipPolicy::view_any, membership).await?,
             None => false,
         };
+        let can_manage_owners = match active {
+            Some(membership) => user.can(crate::models::OwnerPolicy::manage, membership).await?,
+            None => false,
+        };
 
         Ok(Self {
             user_name: &user.name,
@@ -49,6 +54,7 @@ impl<'a> Workspace<'a> {
             organizations: memberships.iter().map(OrganizationOption::from).collect(),
             active: active.map(OrganizationOption::from),
             can_view_members,
+            can_manage_owners,
         })
     }
 }

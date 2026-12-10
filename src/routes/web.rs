@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     active_organizations, admin, communities, dashboard, invitation_acceptances, invitation_resends, invitations,
-    membership_deactivations, organization_members, password_reset_links, passwords, properties, sessions,
+    membership_deactivations, organization_members, owners, password_reset_links, passwords, properties, sessions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -59,6 +59,13 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/invitations/continue", invitation_acceptances::continue_after_login);
         route.get("/dashboard", dashboard::show);
+        route.get("/owners", owners::index);
+        route.get("/owners/create", owners::create);
+        route.post("/owners", owners::store);
+        route.get("/owners/{id}", owners::show);
+        route.get("/owners/{id}/edit", owners::edit);
+        route.patch("/owners/{id}", owners::update);
+        route.patch("/owners/{id}/status", owners::status);
         route.get("/properties", properties::index);
         route.get("/properties/create", properties::create);
         route.post("/properties", properties::store);

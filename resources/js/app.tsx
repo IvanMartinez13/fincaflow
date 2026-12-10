@@ -11,7 +11,8 @@ void createInertiaApp({
         return name === 'Dashboard' ||
             name.startsWith('Organizations/') ||
             name.startsWith('Communities/') ||
-            name.startsWith('Properties/')
+            name.startsWith('Properties/') ||
+            name.startsWith('Owners/')
             ? AppLayout
             : undefined;
     },

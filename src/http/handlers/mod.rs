@@ -7,6 +7,7 @@ pub mod invitation_resends;
 pub mod invitations;
 pub mod membership_deactivations;
 pub mod organization_members;
+pub mod owners;
 pub mod password_reset_links;
 pub mod passwords;
 pub mod properties;
