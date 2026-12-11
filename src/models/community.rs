@@ -4,7 +4,7 @@ use laravel::prelude::Enum;
 use laravel::time::{Timestamp, civil::Date};
 use serde::{Deserialize, Serialize};
 
-use super::{MembershipRole, Organization, OrganizationMembership, User};
+use super::{Incident, MembershipRole, Organization, OrganizationMembership, User};
 
 #[model]
 pub struct Community {
@@ -31,6 +31,8 @@ pub struct Community {
     pub organization: BelongsTo<Organization>,
     #[has_many]
     pub assignments: HasMany<CommunityAssignment>,
+    #[has_many]
+    pub incidents: HasMany<Incident>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

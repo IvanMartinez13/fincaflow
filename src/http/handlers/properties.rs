@@ -233,6 +233,14 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
     let can_manage_ownerships = matches!(m.role, MembershipRole::Owner | MembershipRole::Admin)
         || (m.role == MembershipRole::Manager && assigned);
     let owners = crate::http::handlers::property_ownerships::owners_for(&m).await?;
+    let incidents = crate::models::Incident::query()
+        .filter(crate::models::Incident::organization_id.eq(m.organization_id))
+        .filter(crate::models::Incident::community_id.eq(p.community_id))
+        .filter(crate::models::Incident::property_id.eq(p.id))
+        .order_by(crate::models::Incident::reported_at.desc())
+        .simple_paginate(10)
+        .await?
+        .with_query_string();
     Ok(inertia::render(
         "Properties/Show",
         props! {
@@ -245,6 +253,7 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
             canManageOwnerships => can_manage_ownerships,
             owners => owners.iter().map(crate::http::handlers::property_ownerships::owner_option).collect::<Vec<_>>(),
             today => today.to_string(),
+            incidents => incidents,
             workspace => Workspace::load(&user, Some(&m)).await?,
         },
     ))

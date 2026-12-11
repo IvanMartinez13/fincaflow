@@ -2,6 +2,7 @@ pub mod active_organizations;
 pub mod admin;
 pub mod communities;
 pub mod dashboard;
+pub mod incidents;
 pub mod invitation_acceptances;
 pub mod invitation_resends;
 pub mod invitations;

@@ -11,6 +11,7 @@ export default function Show({
     canManageOwnerships,
     owners,
     today,
+    incidents,
 }: {
     property: Property;
     canManage: boolean;
@@ -31,9 +32,25 @@ export default function Show({
     canManageOwnerships: boolean;
     owners: { id: string; name: string }[];
     today: string;
+    incidents: {
+        data: { id: string; reference: string; title: string; priority: string; status: string }[];
+        next_page_url: string | null;
+        prev_page_url: string | null;
+    };
 }) {
     const [year, month, day] = today.split('-').map(Number);
     const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    const incidentLabels: Record<string, string> = {
+        open: 'Abierta',
+        in_progress: 'En curso',
+        pending: 'Pendiente',
+        resolved: 'Resuelta',
+        closed: 'Cerrada',
+        low: 'Baja',
+        medium: 'Media',
+        high: 'Alta',
+        urgent: 'Urgente',
+    };
     const typeLabels: Record<string, string> = {
         residential: 'Residencial',
         commercial: 'Comercial',
@@ -253,6 +270,40 @@ export default function Show({
                     <Card className="p-5 text-sm text-muted">No hay titularidades registradas.</Card>
                 )}
             </section>
+            <Card className="mt-5 overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                    <div>
+                        <h2 className="text-lg font-semibold">Incidencias del inmueble</h2>
+                        <p className="text-sm text-muted">Incidencias vinculadas a este inmueble</p>
+                    </div>
+                    <Link
+                        className="ui-button ui-button-primary"
+                        href={`/incidents/create?community_id=${property.community_id}&property_id=${property.id}`}
+                    >
+                        Nueva incidencia
+                    </Link>
+                </div>
+                {incidents.data.length ? (
+                    <div className="divide-y divide-line">
+                        {incidents.data.map((i) => (
+                            <Link
+                                key={i.id}
+                                href={`/incidents/${i.id}`}
+                                className="flex flex-wrap justify-between gap-3 px-5 py-3"
+                            >
+                                <span>
+                                    <strong>{i.reference}</strong> · {i.title}
+                                </span>
+                                <span className="text-sm text-muted">
+                                    {incidentLabels[i.status] ?? i.status} · {incidentLabels[i.priority] ?? i.priority}
+                                </span>
+                            </Link>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="px-5 pb-5 text-sm text-muted">No hay incidencias para este inmueble.</p>
+                )}
+            </Card>
             {canManage && (
                 <Card className="mt-5 p-5">
                     <h2 className="mb-3 font-semibold">Estado</h2>

@@ -5,7 +5,7 @@ use serde_json::json;
 
 use crate::http::active_organization;
 use crate::http::workspace::Workspace;
-use crate::models::{MembershipRole, Owner, User};
+use crate::models::{Incident, IncidentStatus, MembershipRole, Owner, User};
 
 use super::active_organizations;
 
@@ -34,6 +34,24 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         Some(membership) => super::properties::accessible(membership).await?.count().await?,
         None => 0,
     };
+    let incident_count = match active.as_ref() {
+        Some(membership) => super::incidents::accessible(membership).await?.count().await?,
+        None => 0,
+    };
+    let open_incident_count = match active.as_ref() {
+        Some(membership) => {
+            super::incidents::accessible(membership)
+                .await?
+                .filter(Incident::status.is_in([
+                    IncidentStatus::Open,
+                    IncidentStatus::InProgress,
+                    IncidentStatus::Pending,
+                ]))
+                .count()
+                .await?
+        }
+        None => 0,
+    };
     let owner_count = match active.as_ref() {
         Some(membership) if matches!(membership.role, MembershipRole::Owner | MembershipRole::Admin) => {
             Owner::query()
@@ -52,6 +70,8 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
             communityCount => community_count,
             propertyCount => property_count,
             ownerCount => owner_count,
+            incidentCount => incident_count,
+            openIncidentCount => open_incident_count,
             workspace => workspace,
         },
     );

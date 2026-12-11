@@ -135,3 +135,7 @@ Las **Titularidades** relacionan inmuebles y propietarios, conservan sus periodo
 Las operaciones de alta, edición, finalización, cambio de propietarios y contacto principal se ejecutan en una transacción que bloquea la fila del inmueble. Ese bloqueo serializa las comprobaciones de solapamiento y del límite del 100 %. PostgreSQL también valida porcentajes, fechas y claves compuestas que impiden enlazar inmuebles o propietarios de otra organización.
 
 Titulares y administradores pueden gestionar todas las titularidades de la organización. Gestores pueden gestionarlas en comunidades asignadas y empleados solo consultarlas allí. Managers y employees solo ven propietarios con alguna titularidad asociada a un inmueble de una comunidad asignada. La creación, edición y archivado de propietarios sigue reservada a titulares y administradores.
+
+## Incidencias
+
+El módulo de incidencias permite registrar y consultar avisos por comunidad y, opcionalmente, inmueble. Cada registro recibe una referencia organizativa secuencial, conserva el historial cronológico de creación, estado, prioridad, asignaciones y comentarios, y no admite borrado físico. Owner y admin gestionan todas las incidencias de la organización; manager opera en comunidades asignadas; employee consulta, registra y comenta dentro de su ámbito. Los responsables deben ser miembros activos asignados a la comunidad. La asignación nueva o modificada notifica al trabajador mediante el sistema de colas, sin enviar un segundo correo cuando el responsable no cambia.

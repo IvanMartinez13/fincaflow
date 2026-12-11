@@ -17,3 +17,15 @@ pub struct InvitationEmail {
     pub role: Option<String>,
     pub year: i16,
 }
+
+#[derive(Mailable)]
+#[mail(subject = "Incidencia asignada: {reference}")]
+pub struct IncidentAssigned {
+    pub reference: String,
+    pub title: String,
+    pub description: String,
+    pub community: String,
+    pub priority: String,
+    pub url: String,
+    pub year: i16,
+}

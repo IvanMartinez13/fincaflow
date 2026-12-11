@@ -1,4 +1,5 @@
 pub mod administration;
+pub mod incidents;
 pub mod invitations;
 pub mod organization_memberships;
 pub mod organizations;

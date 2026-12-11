@@ -243,6 +243,17 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
         "inactive": Property::query().filter(Property::organization_id.eq(membership.organization_id)).filter(Property::community_id.eq(community.id)).filter(Property::status.eq(PropertyStatus::Inactive)).count().await?,
         "archived": Property::query().filter(Property::organization_id.eq(membership.organization_id)).filter(Property::community_id.eq(community.id)).filter(Property::status.eq(PropertyStatus::Archived)).count().await?,
     });
+    let incidents = crate::models::Incident::query()
+        .filter(crate::models::Incident::organization_id.eq(membership.organization_id))
+        .filter(crate::models::Incident::community_id.eq(community.id))
+        .order_by(crate::models::Incident::reported_at.desc())
+        .simple_paginate(10)
+        .await?
+        .with_query_string();
+    let incident_counts = json!({
+        "total": crate::models::Incident::query().filter(crate::models::Incident::organization_id.eq(membership.organization_id)).filter(crate::models::Incident::community_id.eq(community.id)).count().await?,
+        "open": crate::models::Incident::query().filter(crate::models::Incident::organization_id.eq(membership.organization_id)).filter(crate::models::Incident::community_id.eq(community.id)).filter(crate::models::Incident::status.is_in([crate::models::IncidentStatus::Open, crate::models::IncidentStatus::InProgress, crate::models::IncidentStatus::Pending])).count().await?,
+    });
     let community_properties = Property::query()
         .filter(Property::organization_id.eq(membership.organization_id))
         .filter(Property::community_id.eq(community.id))
@@ -316,6 +327,9 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
             properties => properties,
             propertyCounts => property_counts,
             communityOwners => community_owners,
+            incidents => incidents,
+            incidentCounts => incident_counts,
+            canCreateIncident => true,
             canEdit => user.can(CommunityPolicy::update, (&community, &membership, &assigned)).await?,
             workspace => Workspace::load(&user, Some(&membership)).await?,
         },

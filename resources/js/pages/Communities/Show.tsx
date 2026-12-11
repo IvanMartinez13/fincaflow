@@ -12,6 +12,9 @@ export default function Show({
     properties,
     propertyCounts,
     communityOwners,
+    incidents,
+    incidentCounts,
+    canCreateIncident,
 }: {
     community: Community;
     canEdit: boolean;
@@ -34,8 +37,26 @@ export default function Show({
             current: boolean;
         }[];
     }[];
+    incidents: {
+        data: { id: string; reference: string; title: string; priority: string; status: string; reported_at: string }[];
+        next_page_url: string | null;
+        prev_page_url: string | null;
+    };
+    incidentCounts: { total: number; open: number };
+    canCreateIncident: boolean;
 }) {
     const [status, setStatus] = useState(community.status);
+    const incidentLabels: Record<string, string> = {
+        open: 'Abierta',
+        in_progress: 'En curso',
+        pending: 'Pendiente',
+        resolved: 'Resuelta',
+        closed: 'Cerrada',
+        low: 'Baja',
+        medium: 'Media',
+        high: 'Alta',
+        urgent: 'Urgente',
+    };
     return (
         <>
             <PageHeader
@@ -57,11 +78,10 @@ export default function Show({
                 <a className="text-link" href="#propietarios">
                     Propietarios
                 </a>
-                {['Incidencias', 'Documentos'].map((label) => (
-                    <span className="text-muted" key={label}>
-                        {label} · Próximamente
-                    </span>
-                ))}
+                <a className="text-link" href="#incidencias">
+                    Incidencias
+                </a>
+                <span className="text-muted">Documentos · Próximamente</span>
             </nav>
             <Card className="p-5">
                 <dl className="grid gap-4 sm:grid-cols-2">
@@ -92,6 +112,57 @@ export default function Show({
                         </div>
                     ))}
                 </dl>
+            </Card>
+            <Card id="incidencias" className="mt-5 scroll-mt-24 overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                    <div>
+                        <h2 className="text-lg font-semibold">Incidencias</h2>
+                        <p className="text-sm text-muted">
+                            {incidentCounts.total} en total · {incidentCounts.open} abiertas
+                        </p>
+                    </div>
+                    {canCreateIncident && (
+                        <Link
+                            className="ui-button ui-button-primary"
+                            href={`/incidents/create?community_id=${community.id}`}
+                        >
+                            Nueva incidencia
+                        </Link>
+                    )}
+                </div>
+                {incidents.data.length ? (
+                    <div className="divide-y divide-line">
+                        {incidents.data.map((incident) => (
+                            <Link
+                                key={incident.id}
+                                href={`/incidents/${incident.id}`}
+                                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 hover:bg-canvas"
+                            >
+                                <span>
+                                    <strong>{incident.reference}</strong> · {incident.title}
+                                </span>
+                                <span className="text-sm text-muted">
+                                    {incidentLabels[incident.status] ?? incident.status} ·{' '}
+                                    {incidentLabels[incident.priority] ?? incident.priority}
+                                </span>
+                            </Link>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="px-5 pb-5 text-sm text-muted">No hay incidencias registradas en esta comunidad.</p>
+                )}
+                <div className="flex justify-between p-4">
+                    {incidents.prev_page_url && (
+                        <Link className="text-link" href={incidents.prev_page_url}>
+                            Anterior
+                        </Link>
+                    )}
+                    {incidents.next_page_url && (
+                        <Link className="text-link" href={incidents.next_page_url}>
+                            Siguiente
+                        </Link>
+                    )}
+                </div>
             </Card>
             <Card id="inmuebles" className="mt-5 overflow-hidden scroll-mt-24">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-5">
