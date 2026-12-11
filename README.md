@@ -159,3 +159,8 @@ La administración global en `/admin` usa sus propios recuentos, invitaciones gl
 ### Licencia de gráficos
 
 El módulo incorpora `apexcharts` y `react-apexcharts`, compatible con React 19. El wrapper usa MIT y el motor de gráficos tiene su propia licencia. En este panel los usuarios consultan gráficos predefinidos y filtran datos. Para un SaaS alojado de solo consulta, ApexCharts indica que se aplica la licencia Community o Commercial según el tamaño de la organización desarrolladora y su grupo. Community exige ingresos, presupuesto o financiación anual agregada por debajo de 2 millones de dólares. A partir de ese umbral se requiere Commercial. La distribución del software a terceros o permitir que los usuarios creen o configuren gráficos puede requerir OEM. La organización debe confirmar la licencia aplicable antes de distribuir el producto. [Licencia de ApexCharts](https://apexcharts.com/license/) · [Condiciones](https://apexcharts.com/legal/terms/) · [Licencia OEM](https://apexcharts.com/license/oem/) · [Licencia del wrapper](https://github.com/apexcharts/react-apexcharts/blob/master/LICENSE.md).
+
+
+## Auditoría técnica
+
+La auditoría inicial de seguridad, arquitectura, rendimiento, despliegue y conclusiones está en [`docs/audit`](docs/audit/conclusions.md). Distingue controles observados, mediciones locales y pruebas pendientes.
