@@ -25,7 +25,7 @@ export function DropdownMenu({
                     align={align}
                     sideOffset={8}
                     collisionPadding={12}
-                    className="z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-52 overflow-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-lg"
+                    className="ui-menu z-50 max-w-[calc(100vw-1.5rem)] max-h-(--radix-dropdown-menu-content-available-height) min-w-52 overflow-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-lg"
                 >
                     {children}
                 </Dropdown.Content>
@@ -63,9 +63,10 @@ export function Sheet({
         <Dialog.Root open={open} onOpenChange={onOpenChange}>
             <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
             <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-40 bg-sidebar/60 lg:hidden" />
+                <Dialog.Overlay className="fixed inset-0 z-40 bg-sidebar/55 backdrop-blur-[2px] lg:hidden" />
                 <Dialog.Content className="fixed inset-y-0 left-0 z-50 w-72 max-w-[88vw] bg-sidebar outline-none lg:hidden">
                     <Dialog.Title className="sr-only">Navegación principal</Dialog.Title>
+                    <Dialog.Description className="sr-only">Selecciona una sección de FincaFlow.</Dialog.Description>
                     <Dialog.Close
                         aria-label="Cerrar menú"
                         className="absolute top-3 right-3 z-10 grid size-10 cursor-pointer place-items-center rounded-lg text-sidebar-ink hover:bg-sidebar-raised"
@@ -95,8 +96,8 @@ export function ConfirmDialog({
         <AlertDialog.Root open={open} onOpenChange={setOpen}>
             <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
             <AlertDialog.Portal>
-                <AlertDialog.Overlay className="fixed inset-0 z-40 bg-sidebar/60" />
-                <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-3 rounded-xl border border-line bg-surface p-6 shadow-lg">
+                <AlertDialog.Overlay className="fixed inset-0 z-40 bg-sidebar/55 backdrop-blur-[2px]" />
+                <AlertDialog.Content className="ui-dialog fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] overflow-y-auto w-[calc(100%-2rem)] max-w-md -translate-1/2 gap-3 rounded-xl border border-line bg-surface p-6 shadow-lg">
                     <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>
                     <AlertDialog.Description className="text-sm leading-6 wrap-break-word text-muted">
                         {description}

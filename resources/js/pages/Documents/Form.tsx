@@ -1,5 +1,7 @@
-import { Form, Link } from '@inertiajs/react';
-import { Card, PageHeader, Select } from '../../components/ui/primitives';
+import { Form } from '@inertiajs/react';
+import { TextField } from '../../components/admin-fields';
+import { FormActions, FormFeedback, FormSection } from '../../components/ui/resource';
+import { Card, Field, PageHeader, Select } from '../../components/ui/primitives';
 
 type Option = {
     id: string;
@@ -33,160 +35,129 @@ export default function DocumentForm({
     owners: Option[];
     selected: { communityId?: string; propertyId?: string; incidentId?: string; ownerId?: string } | null;
 }) {
-    const editing = !!document;
+    const path = document ? `/documents/${document.id}` : '/documents';
+    const relations = [
+        {
+            name: 'community_id',
+            label: 'Comunidad',
+            empty: 'Documento general',
+            value: selected?.communityId,
+            options: communities,
+        },
+        {
+            name: 'property_id',
+            label: 'Inmueble',
+            empty: 'Sin inmueble',
+            value: selected?.propertyId,
+            options: properties,
+        },
+        {
+            name: 'incident_id',
+            label: 'Incidencia',
+            empty: 'Sin incidencia',
+            value: selected?.incidentId,
+            options: incidents,
+        },
+        { name: 'owner_id', label: 'Propietario', empty: 'Sin propietario', value: selected?.ownerId, options: owners },
+    ];
+
     return (
         <>
-            <PageHeader
-                title={editing ? 'Editar documento' : 'Subir documento'}
-                description={editing ? document.filename : 'El tamaño máximo permitido es 20 MB.'}
-            />
-            <Form
-                action={editing ? `/documents/${document.id}` : '/documents'}
-                method={editing ? 'patch' : 'post'}
-                encType="multipart/form-data"
-                className="grid gap-5"
-            >
-                {editing ? (
-                    <Card className="grid gap-4 p-5 sm:grid-cols-2">
-                        <h2 className="text-lg font-semibold sm:col-span-2">Metadatos</h2>
-                        <label className="grid gap-1 text-sm sm:col-span-2">
-                            Título
-                            <input
-                                className="ui-field"
-                                name="title"
-                                required
-                                maxLength={255}
-                                defaultValue={document.title}
-                            />
-                        </label>
-                        <label className="grid gap-1 text-sm">
-                            Categoría
-                            <Select name="category" defaultValue={document.category}>
-                                {categories.map(([value, label]) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </Select>
-                        </label>
-                        <label className="grid gap-1 text-sm">
-                            Fecha del documento
-                            <input
-                                className="ui-field"
-                                type="date"
-                                name="document_date"
-                                defaultValue={document.documentDate ?? ''}
-                            />
-                        </label>
-                        <label className="grid gap-1 text-sm sm:col-span-2">
-                            Descripción
-                            <textarea
-                                className="ui-field min-h-28"
-                                name="description"
-                                maxLength={12000}
-                                defaultValue={document.description ?? ''}
-                            />
-                        </label>
-                    </Card>
-                ) : (
-                    <>
-                        <Card className="grid gap-4 p-5 sm:grid-cols-2">
-                            <h2 className="text-lg font-semibold sm:col-span-2">Archivo y descripción</h2>
-                            <label className="grid gap-1 text-sm sm:col-span-2">
-                                Archivo
-                                <input
-                                    className="ui-field"
-                                    type="file"
-                                    name="file"
-                                    required
-                                    accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx"
+            <PageHeader title={document ? 'Editar documento' : 'Subir documento'} description={document?.filename} />
+            <Card className="max-w-5xl">
+                <Form action={path} method={document ? 'patch' : 'post'} encType="multipart/form-data">
+                    {({ errors, processing }) => (
+                        <>
+                            <FormFeedback errors={errors} />
+                            {!document && (
+                                <FormSection title="Archivo" description="Máximo 20 MB.">
+                                    <div className="sm:col-span-2">
+                                        <Field id="file" label="Seleccionar archivo" error={errors.file}>
+                                            <input
+                                                id="file"
+                                                className="ui-field py-2 file:mr-3 file:font-semibold file:text-primary"
+                                                type="file"
+                                                name="file"
+                                                required
+                                                accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx"
+                                                aria-describedby={errors.file ? 'file-help file-error' : 'file-help'}
+                                            />
+                                            <p id="file-help" className="text-xs text-muted">
+                                                PDF, JPG, PNG, WebP, DOCX o XLSX sin macros.
+                                            </p>
+                                        </Field>
+                                    </div>
+                                </FormSection>
+                            )}
+                            <FormSection title="Información del documento">
+                                <div className="sm:col-span-2">
+                                    <TextField
+                                        name="title"
+                                        label="Título"
+                                        required
+                                        maxLength={255}
+                                        defaultValue={document?.title}
+                                        error={errors.title}
+                                    />
+                                </div>
+                                <Field id="category" label="Categoría" error={errors.category}>
+                                    <Select id="category" name="category" defaultValue={document?.category ?? 'other'}>
+                                        {categories.map(([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                                <TextField
+                                    type="date"
+                                    name="document_date"
+                                    label="Fecha del documento"
+                                    defaultValue={document?.documentDate ?? ''}
+                                    error={errors.document_date}
                                 />
-                                <span className="text-xs text-muted">PDF, JPG, PNG, WebP, DOCX o XLSX sin macros.</span>
-                            </label>
-                            <label className="grid gap-1 text-sm sm:col-span-2">
-                                Título
-                                <input className="ui-field" name="title" required maxLength={255} />
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                                Categoría
-                                <Select name="category" defaultValue="other">
-                                    {categories.map(([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {label}
-                                        </option>
+                                <div className="sm:col-span-2">
+                                    <Field id="description" label="Descripción" error={errors.description}>
+                                        <textarea
+                                            id="description"
+                                            name="description"
+                                            className="ui-field min-h-28"
+                                            maxLength={12000}
+                                            defaultValue={document?.description ?? ''}
+                                        />
+                                    </Field>
+                                </div>
+                            </FormSection>
+                            {!document && (
+                                <FormSection
+                                    title="Asociación (opcional)"
+                                    description="Vincula el archivo a una ficha para encontrarlo desde ella."
+                                >
+                                    {relations.map(({ name, label, empty, value, options }) => (
+                                        <Field key={name} id={name} label={label} error={errors[name]}>
+                                            <Select id={name} name={name} defaultValue={value ?? ''}>
+                                                <option value="">{empty}</option>
+                                                {options.map((option) => (
+                                                    <option key={option.id} value={option.id}>
+                                                        {option.title
+                                                            ? `${option.reference} · ${option.title}`
+                                                            : (option.name ?? option.reference)}
+                                                    </option>
+                                                ))}
+                                            </Select>
+                                        </Field>
                                     ))}
-                                </Select>
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                                Fecha del documento
-                                <input className="ui-field" type="date" name="document_date" />
-                            </label>
-                            <label className="grid gap-1 text-sm sm:col-span-2">
-                                Descripción
-                                <textarea className="ui-field min-h-28" name="description" maxLength={12000} />
-                            </label>
-                        </Card>
-                        <Card className="grid gap-4 p-5 sm:grid-cols-2">
-                            <h2 className="text-lg font-semibold sm:col-span-2">Asociación (opcional)</h2>
-                            <label className="grid gap-1 text-sm">
-                                Comunidad
-                                <Select name="community_id" defaultValue={selected?.communityId ?? ''}>
-                                    <option value="">Documento general</option>
-                                    {communities.map((community) => (
-                                        <option key={community.id} value={community.id}>
-                                            {community.name}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                                Inmueble
-                                <Select name="property_id" defaultValue={selected?.propertyId ?? ''}>
-                                    <option value="">Sin inmueble</option>
-                                    {properties.map((property) => (
-                                        <option key={property.id} value={property.id}>
-                                            {property.reference}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                                Incidencia
-                                <Select name="incident_id" defaultValue={selected?.incidentId ?? ''}>
-                                    <option value="">Sin incidencia</option>
-                                    {incidents.map((incident) => (
-                                        <option key={incident.id} value={incident.id}>
-                                            {incident.reference} · {incident.title}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </label>
-                            <label className="grid gap-1 text-sm">
-                                Propietario (solo owner/admin)
-                                <Select name="owner_id" defaultValue={selected?.ownerId ?? ''}>
-                                    <option value="">Sin propietario</option>
-                                    {owners.map((owner) => (
-                                        <option key={owner.id} value={owner.id}>
-                                            {owner.name}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </label>
-                        </Card>
-                    </>
-                )}
-                <div className="flex flex-wrap gap-3">
-                    <button className="ui-button ui-button-primary">
-                        {editing ? 'Guardar cambios' : 'Subir documento'}
-                    </button>
-                    <Link
-                        className="ui-button ui-button-outline"
-                        href={editing ? `/documents/${document.id}` : '/documents'}
-                    >
-                        Cancelar
-                    </Link>
-                </div>
-            </Form>
+                                </FormSection>
+                            )}
+                            <FormActions
+                                cancel={path}
+                                label={document ? 'Guardar cambios' : 'Subir documento'}
+                                processing={processing}
+                            />
+                        </>
+                    )}
+                </Form>
+            </Card>
         </>
     );
 }

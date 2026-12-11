@@ -1,5 +1,12 @@
 import { Link } from '@inertiajs/react';
-import { IconChevronLeft, IconChevronRight, IconLoader2 } from '@tabler/icons-react';
+import {
+    IconAlertCircle,
+    IconChevronLeft,
+    IconChevronRight,
+    IconCircleCheck,
+    IconInfoCircle,
+    IconLoader2,
+} from '@tabler/icons-react';
 import type { ComponentProps, ReactNode } from 'react';
 
 const tones = {
@@ -46,8 +53,8 @@ export function Field({
     children: ReactNode;
 }) {
     return (
-        <div className="grid gap-2">
-            <label htmlFor={id} className="text-sm font-semibold">
+        <div className="grid min-w-0 gap-1.5">
+            <label htmlFor={id} className="text-sm font-medium">
                 {label}
             </label>
             {children}
@@ -65,14 +72,22 @@ export function Select(props: ComponentProps<'select'>) {
 }
 
 export function Card({ className = '', ...props }: ComponentProps<'section'>) {
-    return <section data-slot="card" {...props} className={'rounded-xl border border-line bg-surface ' + className} />;
+    return (
+        <section
+            data-slot="card"
+            {...props}
+            className={'rounded-xl border border-line bg-surface shadow-xs ' + className}
+        />
+    );
 }
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
     return (
         <span
+            data-slot="badge"
             className={
-                'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ' + tones[tone]
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs leading-5 font-medium ' +
+                tones[tone]
             }
         >
             {children}
@@ -81,29 +96,46 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
 }
 
 export function Alert({ tone = 'info', children }: { tone?: Tone; children: ReactNode }) {
+    const Icon =
+        tone === 'danger' || tone === 'warning'
+            ? IconAlertCircle
+            : tone === 'success'
+              ? IconCircleCheck
+              : IconInfoCircle;
     return (
         <div
             role={tone === 'danger' ? 'alert' : 'status'}
-            className={'rounded-lg border px-4 py-3 text-sm ' + tones[tone]}
+            className={'flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm ' + tones[tone]}
         >
-            {children}
+            <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <div className="min-w-0 wrap-anywhere">{children}</div>
         </div>
     );
 }
 
 export function PageHeader({
+    level = 1,
     title,
     description,
     actions,
 }: {
+    level?: 1 | 2;
     title: string;
     description?: string;
     actions?: ReactNode;
 }) {
+    const Heading = level === 1 ? 'h1' : 'h2';
     return (
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <header className={'flex flex-wrap items-center justify-between gap-3 ' + (level === 1 ? 'mb-5' : 'mb-3')}>
             <div className="min-w-0">
-                <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{title}</h1>
+                <Heading
+                    className={
+                        'font-semibold wrap-anywhere tracking-tight ' +
+                        (level === 1 ? 'text-[1.65rem] leading-tight sm:text-[2rem]' : 'text-lg')
+                    }
+                >
+                    {title}
+                </Heading>
                 {description && <p className="mt-1.5 text-sm wrap-break-word text-muted">{description}</p>}
             </div>
             {actions}
@@ -123,7 +155,7 @@ export function EmptyState({
     action?: ReactNode;
 }) {
     return (
-        <Card className="grid justify-items-center px-6 py-12 text-center sm:py-18">
+        <Card className="grid justify-items-center px-6 py-9 text-center sm:py-12">
             <div className="mb-4 grid size-12 place-items-center rounded-xl bg-primary-soft text-secondary">{icon}</div>
             <h2 className="text-lg font-semibold">{title}</h2>
             <p className="mt-2 max-w-sm text-sm leading-6 text-muted">{description}</p>
@@ -137,18 +169,24 @@ export function Skeleton({ className = '' }: { className?: string }) {
         <div
             data-slot="skeleton"
             aria-hidden="true"
-            className={'rounded-md bg-line motion-safe:animate-pulse ' + className}
+            className={'rounded-md bg-line/75 motion-safe:animate-pulse ' + className}
         />
     );
 }
 
-export function Table({ children, ...props }: ComponentProps<'table'>) {
+export function Table({
+    children,
+    stacked = false,
+    className = '',
+    ...props
+}: ComponentProps<'table'> & { stacked?: boolean }) {
     return (
         <div data-slot="table-container" className="overflow-x-auto">
             <table
+                role="table"
                 data-slot="table"
                 {...props}
-                className="w-full text-left text-sm [&_td]:px-4 [&_td]:py-3.5 [&_th]:px-4 [&_th]:py-3.5 sm:[&_td]:px-5 sm:[&_th]:px-5"
+                className={`ui-table ${stacked ? 'ui-table-stacked' : ''} ${className}`}
             >
                 {children}
             </table>
@@ -159,7 +197,7 @@ export function Table({ children, ...props }: ComponentProps<'table'>) {
 export function Pagination({ previous, next }: { previous: string | null; next: string | null }) {
     if (!previous && !next) return null;
     return (
-        <nav aria-label="Paginación" className="flex flex-wrap justify-end gap-2 border-t border-line p-4">
+        <nav aria-label="Paginación" className="flex flex-wrap justify-end gap-2 border-t border-line px-4 py-2.5">
             {previous && (
                 <Link href={previous} className="ui-button ui-button-outline">
                     <IconChevronLeft aria-hidden className="size-4" />
@@ -184,14 +222,16 @@ export function Breadcrumbs({ items }: { items: { label: string; href?: string }
                     <li
                         key={label}
                         aria-current={href ? undefined : 'page'}
-                        className={href ? 'hidden shrink-0 items-center gap-2 sm:flex' : 'min-w-0 truncate font-medium'}
+                        className={
+                            href ? 'hidden min-w-0 items-center gap-2 sm:flex' : 'min-w-0 truncate font-semibold'
+                        }
                     >
                         {href ? (
                             <>
-                                <Link href={href} className="text-muted hover:text-ink">
+                                <Link href={href} className="truncate text-muted hover:text-ink">
                                     {label}
                                 </Link>
-                                <IconChevronRight aria-hidden="true" className="size-4 text-muted" />
+                                <IconChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
                             </>
                         ) : (
                             label

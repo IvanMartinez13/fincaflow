@@ -1,6 +1,7 @@
-import { Form, Link } from '@inertiajs/react';
+import { ListFilters } from '../../components/ui/resource';
+import { Link } from '@inertiajs/react';
 import { IconBuilding, IconPlus } from '@tabler/icons-react';
-import { FilterActions, StatusBadge, StatusSelect, TextField } from '../../components/admin-fields';
+import { StatusBadge, StatusSelect } from '../../components/admin-fields';
 import { Card, EmptyState, Field, PageHeader, Pagination, Select, Table } from '../../components/ui/primitives';
 import { type OrganizationRecord, type Paginated, formatDate } from '../../types/administration';
 
@@ -22,32 +23,19 @@ export default function Organizations({
                     </Link>
                 }
             />
-            <Card className="mb-5 p-4">
-                <Form
-                    action="/admin/organizations"
-                    method="get"
-                    className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,2fr)_1fr_1fr_auto]"
-                >
-                    <TextField
-                        name="q"
-                        label="Buscar por nombre o identificador"
-                        type="search"
-                        defaultValue={filters.q ?? ''}
-                    />
-                    <StatusSelect id="organization-status" initial={filters.status} filter />
-                    <Field id="sort" label="Orden">
-                        <Select id="sort" name="sort" defaultValue={filters.sort ?? ''}>
-                            <option value="">Nombre de A a Z</option>
-                            <option value="name_desc">Nombre de Z a A</option>
-                            <option value="newest">Más recientes</option>
-                        </Select>
-                    </Field>
-                    <FilterActions reset="/admin/organizations" />
-                </Form>
-            </Card>
+            <ListFilters action="/admin/organizations" query={filters.q} placeholder="Nombre o identificador">
+                <StatusSelect id="organization-status" initial={filters.status} filter />
+                <Field id="sort" label="Orden">
+                    <Select id="sort" name="sort" defaultValue={filters.sort ?? ''}>
+                        <option value="">Nombre de A a Z</option>
+                        <option value="name_desc">Nombre de Z a A</option>
+                        <option value="newest">Más recientes</option>
+                    </Select>
+                </Field>
+            </ListFilters>
             {organizations.data.length ? (
                 <Card className="overflow-hidden">
-                    <Table aria-label="Organizaciones">
+                    <Table stacked aria-label="Organizaciones">
                         <thead className="border-b border-line bg-canvas text-xs text-muted">
                             <tr>
                                 <th scope="col">Organización</th>
@@ -64,10 +52,10 @@ export default function Organizations({
                                         </Link>
                                         <span className="block text-xs font-normal text-muted">{org.slug}</span>
                                     </th>
-                                    <td>
+                                    <td data-label="Estado">
                                         <StatusBadge active={org.status === 'active'} />
                                     </td>
-                                    <td>{formatDate(org.createdAt)}</td>
+                                    <td data-label="Creación">{formatDate(org.createdAt)}</td>
                                 </tr>
                             ))}
                         </tbody>

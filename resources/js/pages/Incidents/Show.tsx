@@ -1,5 +1,6 @@
+import { ConfirmedStatus, SectionLinks, RecordStatus } from '../../components/ui/resource';
 import { Form, Link } from '@inertiajs/react';
-import { Card, PageHeader } from '../../components/ui/primitives';
+import { Button, Card, Field, PageHeader, Select } from '../../components/ui/primitives';
 import { RelatedList, type RelatedDocument } from '../Documents/RelatedList';
 const labels: Record<string, string> = {
     open: 'Abierta',
@@ -40,14 +41,25 @@ export default function Show({ incident, activities, members, canManage, canComm
                     )
                 }
             />
-            <Card className="grid gap-4 p-5 sm:grid-cols-2">
+            <SectionLinks
+                items={[
+                    { id: 'resumen', label: 'Información' },
+                    { id: 'actividad', label: 'Actividad' },
+                    { id: 'documentos', label: 'Documentos' },
+                ]}
+            />
+            <Card id="resumen" className="scroll-mt-24 grid gap-4 p-5 sm:grid-cols-2">
                 <div>
                     <span className="text-sm text-muted">Estado</span>
-                    <p>{labels[incident.status]}</p>
+                    <p className="mt-1">
+                        <RecordStatus status={incident.status} label={labels[incident.status]} />
+                    </p>
                 </div>
                 <div>
                     <span className="text-sm text-muted">Prioridad</span>
-                    <p>{labels[incident.priority]}</p>
+                    <p className="mt-1">
+                        <RecordStatus status={incident.priority} label={labels[incident.priority]} />
+                    </p>
                 </div>
                 <div>
                     <span className="text-sm text-muted">Categoría</span>
@@ -68,28 +80,29 @@ export default function Show({ incident, activities, members, canManage, canComm
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
                     <Card className="p-5">
                         <h2 className="mb-3 font-semibold">Actualizar estado</h2>
-                        <Form method="patch" action={`/incidents/${incident.id}/status`} className="flex gap-2">
-                            <select className="ui-field" name="status" defaultValue={incident.status}>
-                                {[
-                                    ['open', 'Abierta'],
-                                    ['in_progress', 'En curso'],
-                                    ['pending', 'Pendiente'],
-                                    ['resolved', 'Resuelta'],
-                                    ['closed', 'Cerrada'],
-                                ].map(([v, l]) => (
-                                    <option key={v} value={v}>
-                                        {l}
-                                    </option>
-                                ))}
-                            </select>
-                            <button className="ui-button ui-button-outline">Guardar</button>
-                        </Form>
+                        <ConfirmedStatus
+                            key={incident.status}
+                            action={`/incidents/${incident.id}/status`}
+                            current={incident.status}
+                            options={[
+                                ['open', 'Abierta'],
+                                ['in_progress', 'En curso'],
+                                ['pending', 'Pendiente'],
+                                ['resolved', 'Resuelta'],
+                                ['closed', 'Cerrada'],
+                            ]}
+                        />
                     </Card>
                     <Card className="p-5">
                         <h2 className="mb-3 font-semibold">Cambiar responsable</h2>
-                        <Form method="patch" action={`/incidents/${incident.id}/assignment`} className="flex gap-2">
-                            <select
-                                className="ui-field"
+                        <Form
+                            method="patch"
+                            action={`/incidents/${incident.id}/assignment`}
+                            className="flex flex-wrap gap-2"
+                        >
+                            <Select
+                                className="max-w-60"
+                                aria-label="Nuevo responsable"
                                 name="assigned_membership_id"
                                 defaultValue={incident.assignedMembershipId ?? ''}
                             >
@@ -99,24 +112,27 @@ export default function Show({ incident, activities, members, canManage, canComm
                                         {m.name}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                             <button className="ui-button ui-button-outline">Guardar</button>
                         </Form>
                     </Card>
                 </div>
             )}
-            <section className="mt-6">
-                <h2 className="mb-3 text-xl font-semibold">Actividad e historial</h2>
-                <div className="grid gap-3">
+            <Card id="actividad" className="mt-5 scroll-mt-24 p-5">
+                <h2 className="mb-4 text-lg font-semibold">Actividad e historial</h2>
+                <ol className="border-s border-line">
                     {activities.map((a: any) => (
-                        <Card key={a.id} className="p-4">
+                        <li
+                            key={a.id}
+                            className="relative pb-4 pl-5 last:pb-0 before:absolute before:top-2 before:-left-1 before:size-2 before:rounded-full before:bg-primary"
+                        >
                             <div className="flex flex-wrap justify-between gap-2">
                                 <strong>{labels[a.type] ?? a.type}</strong>
-                                <time className="text-sm text-muted">
+                                <time dateTime={a.createdAt} className="text-sm text-muted">
                                     {String(a.createdAt).slice(0, 16).replace('T', ' ')}
                                 </time>
                             </div>
-                            <p className="mt-1 text-sm">
+                            <p className="mt-1 text-sm whitespace-pre-wrap wrap-anywhere">
                                 {a.body ??
                                     [a.oldValue, a.newValue]
                                         .filter(Boolean)
@@ -124,22 +140,31 @@ export default function Show({ incident, activities, members, canManage, canComm
                                         .join(' → ')}
                             </p>
                             <p className="mt-1 text-xs text-muted">{a.userName}</p>
-                        </Card>
+                        </li>
                     ))}
-                </div>
-            </section>
+                </ol>
+            </Card>
             {canComment && (
                 <Card className="mt-5 p-5">
                     <h2 className="mb-3 font-semibold">Añadir comentario</h2>
                     <Form method="post" action={`/incidents/${incident.id}/comments`} className="grid gap-3">
-                        <textarea
-                            className="ui-field min-h-24"
-                            name="body"
-                            required
-                            maxLength={4000}
-                            placeholder="Escribe una actualización..."
-                        />
-                        <button className="ui-button ui-button-primary justify-self-start">Comentar</button>
+                        {({ errors, processing }) => (
+                            <>
+                                <Field id="body" label="Comentario" error={errors.body}>
+                                    <textarea
+                                        id="body"
+                                        className="ui-field min-h-24"
+                                        name="body"
+                                        required
+                                        maxLength={4000}
+                                        placeholder="Escribe una actualización…"
+                                    />
+                                </Field>
+                                <Button type="submit" busy={processing} className="justify-self-start">
+                                    Comentar
+                                </Button>
+                            </>
+                        )}
                     </Form>
                 </Card>
             )}

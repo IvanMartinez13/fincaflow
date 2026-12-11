@@ -22,6 +22,7 @@ pub struct Filters {
     status: Option<IncidentStatus>,
     category: Option<IncidentCategory>,
     assigned_membership_id: Option<u64>,
+    follow_up: Option<String>,
     sort: Option<String>,
 }
 
@@ -222,6 +223,24 @@ pub async fn index(
         "resolved": accessible(&membership).await?.filter(Incident::status.eq(IncidentStatus::Resolved)).count().await?,
         "closed": accessible(&membership).await?.filter(Incident::status.eq(IncidentStatus::Closed)).count().await?,
     });
+    let pending = Incident::status.is_in([
+        IncidentStatus::Open,
+        IncidentStatus::InProgress,
+        IncidentStatus::Pending,
+    ]);
+    let follow_up = match filters.follow_up.as_deref() {
+        Some("open") => Some(pending),
+        Some("overdue") => {
+            let today = laravel::now()
+                .in_tz("Europe/Madrid")
+                .map_err(|error| laravel::Error::msg(error.to_string()))?
+                .date();
+            Some(pending & Incident::due_date.lt(today))
+        }
+        Some("unassigned") => Some(pending & Incident::assigned_membership_id.is_null()),
+        Some("mine") => Some(pending & Incident::assigned_membership_id.eq(membership.id)),
+        _ => None,
+    };
     let rows =
         accessible(&membership)
             .await?
@@ -230,6 +249,7 @@ pub async fn index(
             }))
             .filter(filters.community_id.map(|id| Incident::community_id.eq(id)))
             .filter(filters.property_id.map(|id| Incident::property_id.eq(id)))
+            .filter(follow_up)
             .filter(filters.priority.map(|priority| Incident::priority.eq(priority)))
             .filter(filters.status.map(|status| Incident::status.eq(status)))
             .filter(filters.category.map(|category| Incident::category.eq(category)))
@@ -274,7 +294,7 @@ pub async fn index(
         props! {
             incidents => rows,
             counts => counts,
-            filters => json!({"q":filters.q,"community_id":filters.community_id,"property_id":filters.property_id,"priority":filters.priority,"status":filters.status,"category":filters.category,"assigned_membership_id":filters.assigned_membership_id,"sort":filters.sort}),
+            filters => json!({"q":filters.q,"community_id":filters.community_id,"property_id":filters.property_id,"priority":filters.priority,"status":filters.status,"category":filters.category,"assigned_membership_id":filters.assigned_membership_id,"sort":filters.sort,"follow_up":filters.follow_up}),
             communities => communities.iter().map(|row| json!({"id":row.id.to_string(),"name":row.name})).collect::<Vec<_>>(),
             properties => properties.iter().map(|row| json!({"id":row.id.to_string(),"communityId":row.community_id.to_string(),"reference":row.reference})).collect::<Vec<_>>(),
             members => members.iter().map(|row| json!({"id":row.id.to_string(),"name":row.user.name})).collect::<Vec<_>>(),

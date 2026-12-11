@@ -1,6 +1,7 @@
-import { Form, Link } from '@inertiajs/react';
+import { ListFilters } from '../../components/ui/resource';
+import { Link } from '@inertiajs/react';
 import { IconMail, IconUsers } from '@tabler/icons-react';
-import { FilterActions, StatusBadge, TextField } from '../../components/admin-fields';
+import { StatusBadge } from '../../components/admin-fields';
 import { Badge, Card, EmptyState, Field, PageHeader, Pagination, Select, Table } from '../../components/ui/primitives';
 import type { Account, Paginated } from '../../types/administration';
 
@@ -22,35 +23,22 @@ export default function Users({
                     </Link>
                 }
             />
-            <Card className="mb-5 p-4">
-                <Form
-                    action="/admin/users"
-                    method="get"
-                    className="grid items-end gap-3 md:grid-cols-[minmax(12rem,2fr)_1fr_auto]"
-                >
-                    <TextField
-                        name="q"
-                        label="Buscar por nombre o correo"
-                        type="search"
-                        defaultValue={filters.q ?? ''}
-                    />
-                    <Field id="filter-active" label="Estado">
-                        <Select
-                            id="filter-active"
-                            name="active"
-                            defaultValue={filters.active === null ? '' : String(filters.active)}
-                        >
-                            <option value="">Todos los estados</option>
-                            <option value="true">Activos</option>
-                            <option value="false">Inactivos</option>
-                        </Select>
-                    </Field>
-                    <FilterActions reset="/admin/users" />
-                </Form>
-            </Card>
+            <ListFilters action="/admin/users" query={filters.q} placeholder="Nombre o correo">
+                <Field id="filter-active" label="Estado">
+                    <Select
+                        id="filter-active"
+                        name="active"
+                        defaultValue={filters.active === null ? '' : String(filters.active)}
+                    >
+                        <option value="">Todos los estados</option>
+                        <option value="true">Activos</option>
+                        <option value="false">Inactivos</option>
+                    </Select>
+                </Field>
+            </ListFilters>
             {users.data.length ? (
                 <Card className="overflow-hidden">
-                    <Table aria-label="Usuarios">
+                    <Table stacked aria-label="Usuarios">
                         <thead className="border-b border-line bg-canvas text-xs text-muted">
                             <tr>
                                 <th scope="col">Cuenta</th>
@@ -69,10 +57,10 @@ export default function Users({
                                             {user.email}
                                         </span>
                                     </th>
-                                    <td>
+                                    <td data-label="Estado">
                                         <StatusBadge active={user.active} />
                                     </td>
-                                    <td>
+                                    <td data-label="Acceso global">
                                         {user.superadmin ? <Badge tone="info">Superadministrador</Badge> : 'Usuario'}
                                     </td>
                                 </tr>

@@ -17,3 +17,12 @@ export interface Property {
     notes: string | null;
     community?: { name: string };
 }
+
+export const propertyTypes: Record<string, string> = {
+    residential: 'Residencial',
+    commercial: 'Comercial',
+    garage: 'Garaje',
+    storage: 'Trastero',
+    office: 'Oficina',
+    other: 'Otro',
+};

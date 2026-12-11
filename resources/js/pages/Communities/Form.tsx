@@ -1,6 +1,7 @@
-import { Form, Link } from '@inertiajs/react';
+import { FormActions, FormFeedback, FormSection } from '../../components/ui/resource';
+import { Form } from '@inertiajs/react';
 import { TextField } from '../../components/admin-fields';
-import { Button, Card, PageHeader } from '../../components/ui/primitives';
+import { Card, PageHeader } from '../../components/ui/primitives';
 import type { Community } from './types';
 
 const sections = [
@@ -9,9 +10,9 @@ const sections = [
         fields: [
             ['name', 'Nombre', 'text', true],
             ['code', 'Referencia', 'text', true],
+            ['tax_id', 'NIF', 'text', false],
         ],
     },
-    { title: 'Identificación fiscal', fields: [['tax_id', 'NIF', 'text', false]] },
     {
         title: 'Dirección',
         fields: [
@@ -44,36 +45,31 @@ export default function CommunityForm({ community }: { community: Community | nu
     return (
         <>
             <PageHeader title={community ? 'Editar comunidad' : 'Nueva comunidad'} />
-            <Card className="max-w-3xl p-5">
-                <Form action={path} method={community ? 'patch' : 'post'} className="grid gap-6" noValidate>
+            <Card className="max-w-5xl">
+                <Form action={path} method={community ? 'patch' : 'post'} noValidate>
                     {({ errors, processing }) => (
                         <>
+                            <FormFeedback errors={errors} />
                             {sections.map((section) => (
-                                <section key={section.title}>
-                                    <h2 className="mb-4 text-lg font-semibold">{section.title}</h2>
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        {section.fields.map(([name, label, type, required]) => (
-                                            <TextField
-                                                key={name}
-                                                name={name}
-                                                label={label}
-                                                type={type}
-                                                required={required}
-                                                defaultValue={community?.[name] ?? (name === 'country' ? 'España' : '')}
-                                                error={errors[name]}
-                                            />
-                                        ))}
-                                    </div>
-                                </section>
+                                <FormSection key={section.title} title={section.title}>
+                                    {section.fields.map(([name, label, type, required]) => (
+                                        <TextField
+                                            key={name}
+                                            name={name}
+                                            label={label}
+                                            type={type}
+                                            required={required}
+                                            defaultValue={community?.[name] ?? (name === 'country' ? 'España' : '')}
+                                            error={errors[name]}
+                                        />
+                                    ))}
+                                </FormSection>
                             ))}
-                            <div className="flex gap-2">
-                                <Button type="submit" busy={processing}>
-                                    Guardar
-                                </Button>
-                                <Link className="ui-button ui-button-outline" href={path}>
-                                    Cancelar
-                                </Link>
-                            </div>
+                            <FormActions
+                                cancel={path}
+                                label={community ? 'Guardar cambios' : 'Crear comunidad'}
+                                processing={processing}
+                            />
                         </>
                     )}
                 </Form>

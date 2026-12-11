@@ -1,5 +1,40 @@
-import { Form, Link } from '@inertiajs/react';
-import { Card, PageHeader, Select } from '../../components/ui/primitives';
+import { Form } from '@inertiajs/react';
+import { TextField } from '../../components/admin-fields';
+import { Card, Field, PageHeader, Select } from '../../components/ui/primitives';
+import { FormActions, FormFeedback, FormSection } from '../../components/ui/resource';
+
+type Option = { id: string; name: string };
+type PropertyOption = { id: string; reference: string };
+type Incident = {
+    id: string;
+    reference: string;
+    community_id: string;
+    property_id: string | null;
+    title: string;
+    category: string;
+    priority: string;
+    description: string;
+    due_date: string | null;
+};
+
+const categories = [
+    ['plumbing', 'Fontanería'],
+    ['electricity', 'Electricidad'],
+    ['elevator', 'Ascensor'],
+    ['maintenance', 'Mantenimiento'],
+    ['cleaning', 'Limpieza'],
+    ['security', 'Seguridad'],
+    ['coexistence', 'Convivencia'],
+    ['structural', 'Estructural'],
+    ['other', 'Otra'],
+];
+const priorities = [
+    ['low', 'Baja'],
+    ['medium', 'Media'],
+    ['high', 'Alta'],
+    ['urgent', 'Urgente'],
+];
+
 export default function IncidentForm({
     incident,
     communities,
@@ -8,141 +43,149 @@ export default function IncidentForm({
     selectedCommunityId,
     selectedPropertyId,
     canAssign,
-}: any) {
-    const editing = !!incident;
+}: {
+    incident?: Incident | null;
+    communities: Option[];
+    properties: PropertyOption[];
+    members: Option[];
+    selectedCommunityId?: string | null;
+    selectedPropertyId?: string | null;
+    canAssign: boolean;
+}) {
+    const path = incident ? `/incidents/${incident.id}` : '/incidents';
     return (
         <>
-            <PageHeader title={editing ? `Editar ${incident.reference}` : 'Nueva incidencia'} />
-            <Form
-                action={editing ? `/incidents/${incident.id}` : '/incidents'}
-                method={editing ? 'patch' : 'post'}
-                className="grid gap-5"
-            >
-                <Card className="grid gap-4 p-5 sm:grid-cols-2">
-                    <h2 className="text-lg font-semibold sm:col-span-2">Información general</h2>
-                    <label className="grid gap-1 text-sm">
-                        Comunidad
-                        <Select
-                            name="community_id"
-                            required
-                            defaultValue={incident?.community_id ?? selectedCommunityId ?? ''}
-                            disabled={editing}
-                        >
-                            <option value="">Selecciona una comunidad</option>
-                            {communities.map((c: any) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.name}
-                                </option>
-                            ))}
-                        </Select>
-                        {editing && <input type="hidden" name="community_id" value={incident.community_id} />}
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        Inmueble (opcional)
-                        <Select
-                            name="property_id"
-                            defaultValue={incident?.property_id ?? selectedPropertyId ?? ''}
-                            disabled={editing}
-                        >
-                            <option value="">Sin inmueble asociado</option>
-                            {properties.map((p: any) => (
-                                <option key={p.id} value={p.id}>
-                                    {p.reference}
-                                </option>
-                            ))}
-                        </Select>
-                        {editing && <input type="hidden" name="property_id" value={incident.property_id ?? ''} />}
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        Título
-                        <input
-                            className="ui-field"
-                            name="title"
-                            required
-                            maxLength={255}
-                            defaultValue={incident?.title ?? ''}
-                        />
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        Categoría
-                        <Select name="category" required defaultValue={incident?.category ?? 'maintenance'}>
-                            {[
-                                ['plumbing', 'Fontanería'],
-                                ['electricity', 'Electricidad'],
-                                ['elevator', 'Ascensor'],
-                                ['maintenance', 'Mantenimiento'],
-                                ['cleaning', 'Limpieza'],
-                                ['security', 'Seguridad'],
-                                ['coexistence', 'Convivencia'],
-                                ['structural', 'Estructural'],
-                                ['other', 'Otra'],
-                            ].map(([v, l]) => (
-                                <option key={v} value={v}>
-                                    {l}
-                                </option>
-                            ))}
-                        </Select>
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        Prioridad
-                        <Select name="priority" required defaultValue={incident?.priority ?? 'medium'}>
-                            {[
-                                ['low', 'Baja'],
-                                ['medium', 'Media'],
-                                ['high', 'Alta'],
-                                ['urgent', 'Urgente'],
-                            ].map(([v, l]) => (
-                                <option key={v} value={v}>
-                                    {l}
-                                </option>
-                            ))}
-                        </Select>
-                    </label>
-                    <label className="grid gap-1 text-sm sm:col-span-2">
-                        Descripción
-                        <textarea
-                            className="ui-field min-h-32"
-                            name="description"
-                            required
-                            maxLength={12000}
-                            defaultValue={incident?.description ?? ''}
-                        />
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        Fecha límite (opcional)
-                        <input
-                            className="ui-field"
-                            type="date"
-                            name="due_date"
-                            defaultValue={incident?.due_date ?? ''}
-                        />
-                    </label>
-                    {canAssign && !editing && (
-                        <label className="grid gap-1 text-sm">
-                            Responsable (opcional)
-                            <Select name="assigned_membership_id">
-                                <option value="">Sin asignar</option>
-                                {members.map((m: any) => (
-                                    <option key={m.id} value={m.id}>
-                                        {m.name}
-                                    </option>
-                                ))}
-                            </Select>
-                        </label>
+            <PageHeader title={incident ? `Editar ${incident.reference}` : 'Nueva incidencia'} />
+            <Card className="max-w-5xl">
+                <Form action={path} method={incident ? 'patch' : 'post'}>
+                    {({ errors, processing }) => (
+                        <>
+                            <FormFeedback errors={errors} />
+                            <FormSection title="Información general">
+                                <div className="sm:col-span-2">
+                                    <TextField
+                                        name="title"
+                                        label="Título"
+                                        required
+                                        maxLength={255}
+                                        defaultValue={incident?.title}
+                                        error={errors.title}
+                                    />
+                                </div>
+                                <Field id="category" label="Categoría" error={errors.category}>
+                                    <Select
+                                        id="category"
+                                        name="category"
+                                        required
+                                        defaultValue={incident?.category ?? 'maintenance'}
+                                    >
+                                        {categories.map(([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                                <Field id="priority" label="Prioridad" error={errors.priority}>
+                                    <Select
+                                        id="priority"
+                                        name="priority"
+                                        required
+                                        defaultValue={incident?.priority ?? 'medium'}
+                                    >
+                                        {priorities.map(([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </Field>
+                                <div className="sm:col-span-2">
+                                    <Field id="description" label="Descripción" error={errors.description}>
+                                        <textarea
+                                            id="description"
+                                            className="ui-field min-h-32"
+                                            name="description"
+                                            required
+                                            maxLength={12000}
+                                            defaultValue={incident?.description}
+                                        />
+                                    </Field>
+                                </div>
+                            </FormSection>
+                            <FormSection title="Ubicación">
+                                <Field id="community_id" label="Comunidad" error={errors.community_id}>
+                                    <Select
+                                        id="community_id"
+                                        name="community_id"
+                                        required
+                                        defaultValue={incident?.community_id ?? selectedCommunityId ?? ''}
+                                        disabled={!!incident}
+                                    >
+                                        <option value="">Selecciona una comunidad</option>
+                                        {communities.map(({ id, name }) => (
+                                            <option key={id} value={id}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    {incident && (
+                                        <input type="hidden" name="community_id" value={incident.community_id} />
+                                    )}
+                                </Field>
+                                <Field id="property_id" label="Inmueble (opcional)" error={errors.property_id}>
+                                    <Select
+                                        id="property_id"
+                                        name="property_id"
+                                        defaultValue={incident?.property_id ?? selectedPropertyId ?? ''}
+                                        disabled={!!incident}
+                                    >
+                                        <option value="">Sin inmueble asociado</option>
+                                        {properties.map(({ id, reference }) => (
+                                            <option key={id} value={id}>
+                                                {reference}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    {incident && (
+                                        <input type="hidden" name="property_id" value={incident.property_id ?? ''} />
+                                    )}
+                                </Field>
+                            </FormSection>
+                            <FormSection title="Seguimiento">
+                                <TextField
+                                    name="due_date"
+                                    label="Fecha límite (opcional)"
+                                    type="date"
+                                    defaultValue={incident?.due_date ?? ''}
+                                    error={errors.due_date}
+                                />
+                                {canAssign && !incident && (
+                                    <Field
+                                        id="assigned_membership_id"
+                                        label="Responsable (opcional)"
+                                        error={errors.assigned_membership_id}
+                                    >
+                                        <Select id="assigned_membership_id" name="assigned_membership_id">
+                                            <option value="">Sin asignar</option>
+                                            {members.map(({ id, name }) => (
+                                                <option key={id} value={id}>
+                                                    {name}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                    </Field>
+                                )}
+                            </FormSection>
+                            <FormActions
+                                cancel={path}
+                                label={incident ? 'Guardar cambios' : 'Registrar incidencia'}
+                                processing={processing}
+                            />
+                        </>
                     )}
-                </Card>
-                <div className="flex gap-3">
-                    <button className="ui-button ui-button-primary">
-                        {editing ? 'Guardar cambios' : 'Registrar incidencia'}
-                    </button>
-                    <Link
-                        className="ui-button ui-button-outline"
-                        href={editing ? `/incidents/${incident.id}` : '/incidents'}
-                    >
-                        Cancelar
-                    </Link>
-                </div>
-            </Form>
+                </Form>
+            </Card>
         </>
     );
 }

@@ -4,6 +4,7 @@ import { type InvitationRecord, type Paginated, formatDate } from '../types/admi
 import { roleLabels } from '../types/organization';
 import { RoleSelect, TextField } from './admin-fields';
 import { ConfirmCancel, ConfirmDialog } from './ui/overlays';
+import { FormSection } from './ui/resource';
 import { Badge, Button, Card, EmptyState, PageHeader, Pagination, Table } from './ui/primitives';
 
 const states = {
@@ -42,18 +43,17 @@ export default function InvitationManager({
                     </Link>
                 }
             />
-            <Card className="mb-5 p-5">
-                <h2 className="mb-4 font-semibold">Nueva invitación</h2>
+            <Card className="mb-5">
                 <Form
                     action={path}
                     method="post"
-                    className="flex flex-wrap items-end gap-3"
+
                     resetOnSuccess={['email']}
                     noValidate
                 >
                     {({ errors, processing }) => (
-                        <>
-                            <div className="min-w-52 flex-1">
+                        <FormSection title="Nueva invitación">
+                            <div>
                                 <TextField
                                     name="email"
                                     label="Correo electrónico"
@@ -63,21 +63,24 @@ export default function InvitationManager({
                                 />
                             </div>
                             {organization && (
-                                <div className="min-w-40">
+                                <div>
                                     <RoleSelect id="invite-role" all={owner} error={errors.role} />
                                 </div>
                             )}
-                            <Button type="submit" busy={processing}>
-                                <IconMail className="size-4" aria-hidden />
-                                Enviar invitación
-                            </Button>
-                        </>
+                            <div className="sm:col-span-2">
+                                <Button type="submit" busy={processing}>
+                                    <IconMail className="size-4" aria-hidden />
+                                    Enviar invitación
+                                </Button>
+                            </div>
+                        </FormSection>
                     )}
                 </Form>
             </Card>
             {invitations.data.length ? (
                 <Card className="overflow-hidden">
-                    <Table aria-label="Invitaciones enviadas">
+                    <h2 className="px-5 py-4 font-semibold">Invitaciones enviadas</h2>
+                    <Table stacked aria-label="Invitaciones enviadas">
                         <thead className="border-b border-line bg-canvas text-xs text-muted">
                             <tr>
                                 <th scope="col">Correo</th>
@@ -96,12 +99,14 @@ export default function InvitationManager({
                                         <th scope="row" className="wrap-anywhere">
                                             {invitation.email}
                                         </th>
-                                        {organization && <td>{invitation.role && roleLabels[invitation.role]}</td>}
-                                        <td>
+                                        {organization && (
+                                            <td data-label="Rol">{invitation.role && roleLabels[invitation.role]}</td>
+                                        )}
+                                        <td data-label="Estado">
                                             <Badge tone={state.tone}>{state.label}</Badge>
                                         </td>
-                                        <td>{formatDate(invitation.expiresAt)}</td>
-                                        <td>
+                                        <td data-label="Caducidad">{formatDate(invitation.expiresAt)}</td>
+                                        <td data-label="Acciones">
                                             {(invitation.status === 'pending' || invitation.status === 'expired') && (
                                                 <div className="flex flex-wrap gap-2">
                                                     <Form action={action + '/resends'} method="post">

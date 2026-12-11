@@ -1,4 +1,5 @@
-import { Form, Link } from '@inertiajs/react';
+import { ConfirmedStatus, recordStatusOptions, SectionLinks, RecordStatus } from '../../components/ui/resource';
+import { Link } from '@inertiajs/react';
 import { Card, PageHeader } from '../../components/ui/primitives';
 import type { Owner } from './types';
 import { RelatedList, type RelatedDocument } from '../Documents/RelatedList';
@@ -39,10 +40,16 @@ export default function Show({
                     )
                 }
             />
-            <Card className="p-5">
+            <SectionLinks
+                items={[
+                    { id: 'resumen', label: 'Información' },
+                    { id: 'inmuebles', label: 'Inmuebles' },
+                    { id: 'documentos', label: 'Documentos' },
+                ]}
+            />
+            <Card id="resumen" className="scroll-mt-24 p-5">
                 <dl className="grid gap-4 sm:grid-cols-2">
                     {Object.entries({
-                        Tipo: type,
                         Estado: state,
                         'Identificación fiscal': owner.tax_id,
                         Correo: owner.email,
@@ -57,12 +64,18 @@ export default function Show({
                     }).map(([label, value]) => (
                         <div key={label}>
                             <dt className="text-sm text-muted">{label}</dt>
-                            <dd>{value || '—'}</dd>
+                            <dd className="wrap-anywhere">
+                                {label === 'Estado' ? (
+                                    <RecordStatus status={owner.status} label={value ?? undefined} />
+                                ) : (
+                                    value || '—'
+                                )}
+                            </dd>
                         </div>
                     ))}
                 </dl>
             </Card>
-            <Card className="mt-5 overflow-hidden">
+            <Card id="inmuebles" className="mt-5 scroll-mt-24 overflow-hidden">
                 <div className="p-5">
                     <h2 className="text-lg font-semibold">Inmuebles vinculados</h2>
                 </div>
@@ -74,14 +87,22 @@ export default function Show({
                         >
                             <div>
                                 <Link className="text-link" href={`/properties/${row.property.id}`}>
-                                    {row.property.name || row.property.reference} · {row.property.reference}
+                                    {row.property.name
+                                        ? row.property.name + ' · ' + row.property.reference
+                                        : row.property.reference}
                                 </Link>
                                 <p className="text-sm text-muted">
-                                    {row.property.community || 'Comunidad'} · {row.current ? 'Vigente' : 'Histórica'} ·{' '}
-                                    {row.start_date} – {row.end_date || 'Sin fecha de fin'}
+                                    {row.property.community || 'Comunidad'} · {row.start_date} –{' '}
+                                    {row.end_date || 'Sin fecha de fin'}
                                 </p>
                             </div>
-                            <span className="font-medium">{row.ownership_percentage} %</span>
+                            <div className="flex items-center gap-2">
+                                <RecordStatus
+                                    status={row.current ? 'current' : 'historical'}
+                                    label={row.current ? 'Vigente' : 'Histórica'}
+                                />
+                                <span className="font-medium tabular-nums">{row.ownership_percentage} %</span>
+                            </div>
                         </div>
                     ))
                 ) : (
@@ -93,14 +114,12 @@ export default function Show({
             {canManage && (
                 <Card className="mt-5 p-5">
                     <h2 className="mb-3 font-semibold">Estado del propietario</h2>
-                    <Form method="patch" action={`/owners/${owner.id}/status`} className="flex flex-wrap gap-3">
-                        <select className="rounded border p-2" name="status" defaultValue={owner.status}>
-                            <option value="active">Activo</option>
-                            <option value="inactive">Inactivo</option>
-                            <option value="archived">Archivado</option>
-                        </select>
-                        <button className="ui-button ui-button-outline">Guardar estado</button>
-                    </Form>
+                    <ConfirmedStatus
+                        key={owner.status}
+                        action={`/owners/${owner.id}/status`}
+                        current={owner.status}
+                        options={recordStatusOptions}
+                    />
                 </Card>
             )}
             <RelatedList

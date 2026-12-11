@@ -1,5 +1,6 @@
-import { Form, Link } from '@inertiajs/react';
-import { Card, PageHeader } from '../../components/ui/primitives';
+import { FormActions, FormFeedback, FormSection } from '../../components/ui/resource';
+import { Form } from '@inertiajs/react';
+import { Card, PageHeader, Select } from '../../components/ui/primitives';
 
 type Ownership = {
     id: string;
@@ -31,51 +32,52 @@ export default function OwnershipForm({
                 title={ownership ? 'Editar titularidad' : 'Añadir titularidad'}
                 description={`${property.name || property.reference} · ${property.reference}`}
             />
-            <Card className="max-w-3xl p-5">
-                <Form action={action} method={ownership ? 'patch' : 'post'} className="grid gap-5">
+            <Card className="max-w-5xl">
+                <Form action={action} method={ownership ? 'patch' : 'post'}>
                     {({ errors, processing }) => (
                         <>
-                            <label className="grid gap-1 text-sm font-medium">
-                                Propietario
-                                <select
-                                    className="min-h-11 rounded-lg border border-line bg-surface px-3"
-                                    name="owner_id"
-                                    defaultValue={ownership?.owner_id ?? owners[0]?.id ?? ''}
-                                    required
-                                >
-                                    {owners.map((owner) => (
-                                        <option key={owner.id} value={owner.id}>
-                                            {owner.name}
-                                        </option>
-                                    ))}
-                                </select>
-                                {errors.owner_id && <span className="text-sm text-danger">{errors.owner_id}</span>}
-                            </label>
-                            <label className="grid gap-1 text-sm font-medium">
-                                Porcentaje de titularidad
-                                <input
-                                    className="min-h-11 rounded-lg border border-line bg-surface px-3"
-                                    name="ownership_percentage"
-                                    type="number"
-                                    min="0.00001"
-                                    max="100"
-                                    step="0.00001"
-                                    defaultValue={ownership?.ownership_percentage ?? ''}
-                                    required
-                                />
-                                {errors.ownership_percentage && (
-                                    <span className="text-sm text-danger">{errors.ownership_percentage}</span>
-                                )}
-                            </label>
-                            <p className="text-sm text-muted">
-                                La titularidad usa intervalos [inicio, fin): el inicio se incluye y la fecha de fin
-                                queda excluida.
-                            </p>
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <FormFeedback errors={errors} />
+                            <FormSection title="Titular y participación">
+                                <label className="grid gap-1 text-sm font-medium">
+                                    Propietario
+                                    <Select
+                                        name="owner_id"
+                                        defaultValue={ownership?.owner_id ?? owners[0]?.id ?? ''}
+                                        required
+                                    >
+                                        {owners.map((owner) => (
+                                            <option key={owner.id} value={owner.id}>
+                                                {owner.name}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    {errors.owner_id && <span className="text-sm text-danger">{errors.owner_id}</span>}
+                                </label>
+                                <label className="grid gap-1 text-sm font-medium">
+                                    Porcentaje de titularidad
+                                    <input
+                                        className="ui-field"
+                                        name="ownership_percentage"
+                                        type="number"
+                                        min="0.00001"
+                                        max="100"
+                                        step="0.00001"
+                                        defaultValue={ownership?.ownership_percentage ?? ''}
+                                        required
+                                    />
+                                    {errors.ownership_percentage && (
+                                        <span className="text-sm text-danger">{errors.ownership_percentage}</span>
+                                    )}
+                                </label>
+                            </FormSection>
+                            <FormSection
+                                title="Vigencia"
+                                description="La fecha de inicio se incluye. La fecha de fin es el primer día sin titularidad."
+                            >
                                 <label className="grid gap-1 text-sm font-medium">
                                     Inicio de vigencia
                                     <input
-                                        className="min-h-11 rounded-lg border border-line bg-surface px-3"
+                                        className="ui-field"
                                         name="start_date"
                                         type="date"
                                         defaultValue={ownership?.start_date ?? today}
@@ -88,39 +90,38 @@ export default function OwnershipForm({
                                 <label className="grid gap-1 text-sm font-medium">
                                     Fin de vigencia (opcional)
                                     <input
-                                        className="min-h-11 rounded-lg border border-line bg-surface px-3"
+                                        className="ui-field"
                                         name="end_date"
                                         type="date"
                                         defaultValue={ownership?.end_date ?? ''}
                                     />
                                     {errors.end_date && <span className="text-sm text-danger">{errors.end_date}</span>}
                                 </label>
-                            </div>
-                            <label className="flex items-center gap-2 text-sm">
-                                <input
-                                    type="checkbox"
-                                    name="is_primary_contact"
-                                    value="true"
-                                    defaultChecked={ownership?.is_primary_contact ?? false}
-                                />
-                                Contacto principal
-                            </label>
-                            <label className="grid gap-1 text-sm font-medium">
-                                Observaciones
-                                <textarea
-                                    className="min-h-24 rounded-lg border border-line bg-surface px-3 py-2"
-                                    name="notes"
-                                    defaultValue={ownership?.notes ?? ''}
-                                />
-                            </label>
-                            <div className="flex flex-wrap gap-2">
-                                <button className="ui-button ui-button-primary" disabled={processing}>
-                                    {processing ? 'Guardando…' : 'Guardar titularidad'}
-                                </button>
-                                <Link className="ui-button ui-button-outline" href={`/properties/${property.id}`}>
-                                    Cancelar
-                                </Link>
-                            </div>
+                            </FormSection>
+                            <FormSection title="Contacto y observaciones">
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        name="is_primary_contact"
+                                        value="true"
+                                        defaultChecked={ownership?.is_primary_contact ?? false}
+                                    />
+                                    Contacto principal
+                                </label>
+                                <label className="grid gap-1 text-sm font-medium">
+                                    Observaciones
+                                    <textarea
+                                        className="ui-field min-h-24"
+                                        name="notes"
+                                        defaultValue={ownership?.notes ?? ''}
+                                    />
+                                </label>
+                            </FormSection>
+                            <FormActions
+                                cancel={`/properties/${property.id}`}
+                                label="Guardar titularidad"
+                                processing={processing}
+                            />
                         </>
                     )}
                 </Form>

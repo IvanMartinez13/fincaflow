@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { Card } from '../../components/ui/primitives';
+import { IconFile } from '@tabler/icons-react';
+import { Badge, Card } from '../../components/ui/primitives';
 
 export type RelatedDocument = {
     id: string;
@@ -23,7 +24,6 @@ export function RelatedList({
             <div className="flex flex-wrap items-center justify-between gap-3 p-5">
                 <div>
                     <h2 className="text-lg font-semibold">Documentos</h2>
-                    <p className="text-sm text-muted">{documents.length} recientes</p>
                 </div>
                 {canUpload && (
                     <Link className="ui-button ui-button-primary" href={createHref}>
@@ -39,13 +39,16 @@ export function RelatedList({
                             href={`/documents/${document.id}`}
                             className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 hover:bg-canvas"
                         >
-                            <span className="min-w-0">
-                                <strong className="block truncate">{document.title}</strong>
-                                <span className="text-sm text-muted">{document.filename}</span>
+                            <span className="flex min-w-0 items-center gap-3">
+                                <IconFile aria-hidden className="size-5 shrink-0 text-secondary" />
+                                <span className="min-w-0">
+                                    <strong className="block font-semibold wrap-anywhere">{document.title}</strong>
+                                    <span className="text-sm wrap-anywhere text-muted">{document.filename}</span>
+                                </span>
                             </span>
-                            <span className="text-sm text-muted">
+                            <Badge>
                                 {document.categoryLabel} · {document.statusLabel}
-                            </span>
+                            </Badge>
                         </Link>
                     ))}
                 </div>

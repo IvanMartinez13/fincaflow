@@ -54,7 +54,7 @@ export default function Organization({
             </Card>
             <Card className="overflow-hidden">
                 <h2 className="px-5 py-4 font-semibold">Miembros y titulares</h2>
-                <Table aria-label="Miembros y titulares">
+                <Table stacked aria-label="Miembros y titulares">
                     <thead className="border-b border-line bg-canvas text-xs text-muted">
                         <tr>
                             <th scope="col">Cuenta</th>
@@ -73,10 +73,10 @@ export default function Organization({
                                         {member.email}
                                     </span>
                                 </th>
-                                <td>
+                                <td data-label="Rol">
                                     <Badge>{roleLabels[member.role]}</Badge>
                                 </td>
-                                <td>
+                                <td data-label="Membresía">
                                     <StatusBadge active={member.status === 'active' && member.accountActive} />
                                 </td>
                             </tr>

@@ -1,5 +1,14 @@
+import {
+    ConfirmedStatus,
+    FormFeedback,
+    recordStatusOptions,
+    SectionLinks,
+    RecordStatus,
+    StatusSummary,
+} from '../../components/ui/resource';
 import { Form, Link } from '@inertiajs/react';
-import { Card, PageHeader } from '../../components/ui/primitives';
+import { ConfirmCancel, ConfirmDialog } from '../../components/ui/overlays';
+import { Button, Card, Field, PageHeader, Table } from '../../components/ui/primitives';
 import type { Property } from './types';
 import { RelatedList, type RelatedDocument } from '../Documents/RelatedList';
 export default function Show({
@@ -76,7 +85,15 @@ export default function Show({
                     )
                 }
             />
-            <Card className="p-5">
+            <SectionLinks
+                items={[
+                    { id: 'resumen', label: 'Información' },
+                    { id: 'propietarios', label: 'Titularidades' },
+                    { id: 'incidencias', label: 'Incidencias' },
+                    { id: 'documentos', label: 'Documentos' },
+                ]}
+            />
+            <Card id="resumen" className="scroll-mt-24 p-5">
                 <dl className="grid gap-4 sm:grid-cols-2">
                     {Object.entries({
                         Comunidad: property.community?.name,
@@ -94,13 +111,20 @@ export default function Show({
                     }).map(([k, v]) => (
                         <div key={k}>
                             <dt className="text-sm text-muted">{k}</dt>
-                            <dd>{v || '—'}</dd>
+                            <dd className="wrap-anywhere">
+                                {k === 'Estado' ? (
+                                    <RecordStatus status={property.status} label={v ?? undefined} />
+                                ) : (
+                                    v || '—'
+                                )}
+                            </dd>
                         </div>
                     ))}
                 </dl>
             </Card>
             <section id="propietarios" className="mt-5 scroll-mt-24">
                 <PageHeader
+                    level={2}
                     title="Titularidades"
                     description="Porcentaje de titularidad independiente del coeficiente de participación de la comunidad."
                     actions={
@@ -114,76 +138,102 @@ export default function Show({
                         )
                     }
                 />
-                <div className="mb-4 grid gap-3 sm:grid-cols-2">
-                    <Card className="p-4">
-                        <p className="text-sm text-muted">Porcentaje vigente asignado</p>
-                        <p className="mt-1 text-2xl font-semibold">{ownershipTotal} %</p>
-                    </Card>
-                    <Card className="p-4">
-                        <p className="text-sm text-muted">Pendiente de asignar</p>
-                        <p className="mt-1 text-2xl font-semibold">{outstanding} %</p>
-                    </Card>
-                </div>
+                <StatusSummary
+                    items={[
+                        { label: 'Vigente asignado', value: ownershipTotal + ' %' },
+                        { label: 'Pendiente de asignar', value: outstanding + ' %' },
+                    ]}
+                />
                 {canManageOwnerships && owners.length > 0 && (
-                    <Card className="mb-4 p-5">
-                        <h2 className="mb-3 text-lg font-semibold">Cambiar propietarios</h2>
-                        <p className="mb-4 text-sm text-muted">
-                            Finaliza todas las titularidades vigentes e inicia una nueva dentro de una única operación.
-                        </p>
-                        <Form
-                            action={`/properties/${property.id}/ownerships/replace`}
-                            method="post"
-                            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                    <div className="mb-4">
+                        <ConfirmDialog
+                            title="Cambiar propietarios"
+                            description="La operación finaliza las titularidades vigentes e inicia una nueva desde la fecha indicada."
+                            trigger={<Button variant="outline">Cambiar propietarios</Button>}
                         >
-                            <label className="grid gap-1 text-sm font-medium">
-                                Nuevo propietario
-                                <select
-                                    className="min-h-11 rounded-lg border border-line bg-surface px-3"
-                                    name="owner_id"
-                                    required
+                            {(close) => (
+                                <Form
+                                    action={`/properties/${property.id}/ownerships/replace`}
+                                    method="post"
+                                    onSuccess={close}
+                                    className="grid gap-3"
                                 >
-                                    {owners.map((owner) => (
-                                        <option key={owner.id} value={owner.id}>
-                                            {owner.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="grid gap-1 text-sm font-medium">
-                                Porcentaje
-                                <input
-                                    className="min-h-11 rounded-lg border border-line bg-surface px-3"
-                                    name="ownership_percentage"
-                                    type="number"
-                                    min="0.00001"
-                                    max="100"
-                                    step="0.00001"
-                                    required
-                                />
-                            </label>
-                            <label className="grid gap-1 text-sm font-medium">
-                                Inicio (incluido)
-                                <input
-                                    className="min-h-11 rounded-lg border border-line bg-surface px-3"
-                                    name="start_date"
-                                    type="date"
-                                    min={today}
-                                    defaultValue={today}
-                                    required
-                                />
-                            </label>
-                            <label className="flex min-h-11 items-center gap-2 self-end pb-2 text-sm">
-                                <input name="is_primary_contact" type="checkbox" value="true" /> Contacto principal
-                            </label>
-                            <button className="ui-button ui-button-outline sm:col-span-2 lg:col-span-4">
-                                Confirmar cambio de propietarios
-                            </button>
-                        </Form>
-                    </Card>
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <FormFeedback errors={errors} />
+                                            <Field
+                                                id="replacement-owner"
+                                                label="Nuevo propietario"
+                                                error={errors.owner_id}
+                                            >
+                                                <select
+                                                    id="replacement-owner"
+                                                    className="ui-field"
+                                                    name="owner_id"
+                                                    required
+                                                >
+                                                    {owners.map((owner) => (
+                                                        <option key={owner.id} value={owner.id}>
+                                                            {owner.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </Field>
+                                            <Field
+                                                id="replacement-percentage"
+                                                label="Porcentaje"
+                                                error={errors.ownership_percentage}
+                                            >
+                                                <input
+                                                    id="replacement-percentage"
+                                                    className="ui-field"
+                                                    name="ownership_percentage"
+                                                    type="number"
+                                                    min="0.00001"
+                                                    max="100"
+                                                    step="0.00001"
+                                                    required
+                                                />
+                                            </Field>
+                                            <Field
+                                                id="replacement-start"
+                                                label="Inicio (incluido)"
+                                                error={errors.start_date}
+                                            >
+                                                <input
+                                                    id="replacement-start"
+                                                    className="ui-field"
+                                                    name="start_date"
+                                                    type="date"
+                                                    min={today}
+                                                    defaultValue={today}
+                                                    required
+                                                />
+                                            </Field>
+                                            <label className="flex items-center gap-2 text-sm">
+                                                <input name="is_primary_contact" type="checkbox" value="true" />{' '}
+                                                Contacto principal
+                                            </label>
+                                            <div className="mt-2 flex flex-wrap justify-end gap-2">
+                                                <ConfirmCancel asChild>
+                                                    <Button variant="outline" disabled={processing}>
+                                                        Cancelar
+                                                    </Button>
+                                                </ConfirmCancel>
+                                                <Button type="submit" busy={processing}>
+                                                    Confirmar cambio
+                                                </Button>
+                                            </div>
+                                        </>
+                                    )}
+                                </Form>
+                            )}
+                        </ConfirmDialog>
+                    </div>
                 )}
                 {ownerships.length ? (
                     <Card className="overflow-x-auto">
-                        <table className="w-full min-w-[720px] text-left text-sm">
+                        <Table stacked aria-label="Titularidades">
                             <thead>
                                 <tr>
                                     <th>Propietario</th>
@@ -196,17 +246,36 @@ export default function Show({
                             <tbody>
                                 {ownerships.map((ownership) => (
                                     <tr key={ownership.id} className="border-t border-line">
-                                        <th className="py-3">
+                                        <th scope="row">
                                             <Link className="text-link" href={`/owners/${ownership.ownerId}`}>
                                                 {ownership.ownerName}
                                             </Link>
                                         </th>
-                                        <td>{ownership.ownershipPercentage} %</td>
-                                        <td>
-                                            {ownership.future ? 'Futura' : ownership.current ? 'Vigente' : 'Histórica'}{' '}
-                                            · {ownership.startDate} – {ownership.endDate ?? 'Sin fecha de fin'}
+                                        <td data-label="Porcentaje">{ownership.ownershipPercentage} %</td>
+                                        <td data-label="Vigencia">
+                                            <div>
+                                                <RecordStatus
+                                                    status={
+                                                        ownership.future
+                                                            ? 'future'
+                                                            : ownership.current
+                                                              ? 'current'
+                                                              : 'historical'
+                                                    }
+                                                    label={
+                                                        ownership.future
+                                                            ? 'Futura'
+                                                            : ownership.current
+                                                              ? 'Vigente'
+                                                              : 'Histórica'
+                                                    }
+                                                />
+                                                <p className="mt-1 text-xs text-muted">
+                                                    {ownership.startDate} – {ownership.endDate ?? 'Sin fecha de fin'}
+                                                </p>
+                                            </div>
                                         </td>
-                                        <td>
+                                        <td data-label="Contacto">
                                             {ownership.primaryContact
                                                 ? ownership.current
                                                     ? 'Principal'
@@ -215,7 +284,7 @@ export default function Show({
                                                       : '—'
                                                 : '—'}
                                         </td>
-                                        <td>
+                                        <td data-label="Acciones">
                                             {canManageOwnerships && (
                                                 <div className="flex flex-wrap gap-2">
                                                     <Link
@@ -242,24 +311,54 @@ export default function Show({
                                                         </Form>
                                                     )}
                                                     {ownership.current && (
-                                                        <Form
-                                                            action={`/properties/${property.id}/ownerships/${ownership.id}/end`}
-                                                            method="patch"
-                                                            className="flex gap-2"
+                                                        <ConfirmDialog
+                                                            title="Finalizar titularidad"
+                                                            description={`La titularidad de ${ownership.ownerName} pasará al histórico a partir de la fecha elegida.`}
+                                                            trigger={<Button variant="outline">Finalizar</Button>}
                                                         >
-                                                            <input
-                                                                className="min-h-10 rounded border border-line px-2"
-                                                                name="end_date"
-                                                                type="date"
-                                                                min={ownership.startDate}
-                                                                defaultValue={tomorrow}
-                                                                required
-                                                                aria-label="Fecha de finalización"
-                                                            />
-                                                            <button className="ui-button ui-button-outline">
-                                                                Finalizar
-                                                            </button>
-                                                        </Form>
+                                                            {(close) => (
+                                                                <Form
+                                                                    action={`/properties/${property.id}/ownerships/${ownership.id}/end`}
+                                                                    method="patch"
+                                                                    onSuccess={close}
+                                                                    className="grid gap-3"
+                                                                >
+                                                                    {({ errors, processing }) => (
+                                                                        <>
+                                                                            <FormFeedback errors={errors} />
+                                                                            <Field
+                                                                                id="ownership-end"
+                                                                                label="Fecha de finalización"
+                                                                                error={errors.end_date}
+                                                                            >
+                                                                                <input
+                                                                                    id="ownership-end"
+                                                                                    className="ui-field"
+                                                                                    name="end_date"
+                                                                                    type="date"
+                                                                                    min={ownership.startDate}
+                                                                                    defaultValue={tomorrow}
+                                                                                    required
+                                                                                />
+                                                                            </Field>
+                                                                            <div className="flex flex-wrap justify-end gap-2">
+                                                                                <ConfirmCancel asChild>
+                                                                                    <Button
+                                                                                        variant="outline"
+                                                                                        disabled={processing}
+                                                                                    >
+                                                                                        Cancelar
+                                                                                    </Button>
+                                                                                </ConfirmCancel>
+                                                                                <Button type="submit" busy={processing}>
+                                                                                    Finalizar titularidad
+                                                                                </Button>
+                                                                            </div>
+                                                                        </>
+                                                                    )}
+                                                                </Form>
+                                                            )}
+                                                        </ConfirmDialog>
                                                     )}
                                                 </div>
                                             )}
@@ -267,17 +366,16 @@ export default function Show({
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </Table>
                     </Card>
                 ) : (
                     <Card className="p-5 text-sm text-muted">No hay titularidades registradas.</Card>
                 )}
             </section>
-            <Card className="mt-5 overflow-hidden">
+            <Card id="incidencias" className="mt-5 scroll-mt-24 overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-5">
                     <div>
                         <h2 className="text-lg font-semibold">Incidencias del inmueble</h2>
-                        <p className="text-sm text-muted">Incidencias vinculadas a este inmueble</p>
                     </div>
                     <Link
                         className="ui-button ui-button-primary"
@@ -310,14 +408,12 @@ export default function Show({
             {canManage && (
                 <Card className="mt-5 p-5">
                     <h2 className="mb-3 font-semibold">Estado</h2>
-                    <Form method="patch" action={`/properties/${property.id}/status`} className="flex gap-3">
-                        <select className="rounded border p-2" name="status" defaultValue={property.status}>
-                            <option value="active">Activo</option>
-                            <option value="inactive">Inactivo</option>
-                            <option value="archived">Archivado</option>
-                        </select>
-                        <button className="ui-button ui-button-outline">Guardar estado</button>
-                    </Form>
+                    <ConfirmedStatus
+                        key={property.status}
+                        action={`/properties/${property.id}/status`}
+                        current={property.status}
+                        options={recordStatusOptions}
+                    />
                 </Card>
             )}
             <RelatedList

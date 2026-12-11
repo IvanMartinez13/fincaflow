@@ -52,7 +52,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     }, []);
 
     const navigation = (
-        <div className="flex h-full flex-col bg-sidebar px-3 text-sidebar-ink">
+        <div className="workspace-sidebar flex h-full flex-col px-3 text-sidebar-ink">
             <div className="flex h-16 items-center px-2">
                 <Link href="/admin" onClick={() => setOpen(false)}>
                     <Brand />
@@ -71,7 +71,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                             aria-current={active ? 'page' : undefined}
                             onClick={() => setOpen(false)}
                             className={
-                                'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium ' +
+                                'workspace-nav-item ' +
                                 (active
                                     ? 'bg-sidebar-raised text-sidebar-active'
                                     : 'hover:bg-sidebar-raised hover:text-surface')
@@ -88,7 +88,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             >
                 <IconSwitchHorizontal aria-hidden className="size-5" /> Espacio de trabajo
             </Link>
-            <div className="border-t border-sidebar-line py-3">
+            <div className="border-t border-sidebar-line py-3 lg:hidden">
                 <UserMenu workspace={account} adminArea inSidebar />
             </div>
         </div>
@@ -109,9 +109,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 closeButton
                 toastOptions={{ closeButtonAriaLabel: 'Cerrar aviso', className: 'workspace-toast' }}
             />
-            <aside className="fixed inset-y-0 left-0 hidden w-64 lg:block">{navigation}</aside>
-            <div className="lg:pl-64">
-                <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
+            <aside className="fixed inset-y-0 left-0 hidden w-[14.5rem] lg:block">{navigation}</aside>
+            <div className="lg:pl-[14.5rem]">
+                <header className="workspace-header">
                     <Sheet
                         open={open}
                         onOpenChange={setOpen}
@@ -131,12 +131,21 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                         items={
                             page.component === 'Admin/Dashboard'
                                 ? [{ label: title }]
-                                : [{ label: 'Administración', href: '/admin' }, { label: title }]
+                                : [
+                                      { label: 'Administración', href: '/admin' },
+                                      ...sections
+                                          .filter(
+                                              (section) =>
+                                                  section.href !== '/admin' && page.url.startsWith(section.href + '/'),
+                                          )
+                                          .map(({ label, href }) => ({ label, href })),
+                                      { label: title },
+                                  ]
                         }
                     />
                     <UserMenu workspace={account} adminArea />
                 </header>
-                <main id="contenido" tabIndex={-1} className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                <main id="contenido" tabIndex={-1} className="workspace-main">
                     {children}
                 </main>
             </div>

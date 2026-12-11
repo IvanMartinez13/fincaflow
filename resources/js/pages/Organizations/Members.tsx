@@ -1,6 +1,7 @@
+import { ListFilters } from '../../components/ui/resource';
 import { Form, Link } from '@inertiajs/react';
 import { IconMail, IconPencil, IconUser, IconUsers } from '@tabler/icons-react';
-import { FilterActions, RoleSelect, StatusBadge, StatusSelect, TextField } from '../../components/admin-fields';
+import { RoleSelect, StatusBadge, StatusSelect } from '../../components/admin-fields';
 import { ConfirmCancel, ConfirmDialog } from '../../components/ui/overlays';
 import { Alert, Button, Card, EmptyState, PageHeader, Pagination, Table } from '../../components/ui/primitives';
 import type { Paginated } from '../../types/administration';
@@ -43,26 +44,13 @@ export default function Members({ organization, members, canDeactivate, canInvit
                     )
                 }
             />
-            <Card className="mb-5 p-4">
-                <Form
-                    action={membersPath}
-                    method="get"
-                    className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,2fr)_1fr_1fr_auto]"
-                >
-                    <TextField
-                        name="q"
-                        label="Buscar por nombre o correo"
-                        type="search"
-                        defaultValue={filters.q ?? ''}
-                    />
-                    <RoleSelect id="filter-role" initial={filters.role} filter />
-                    <StatusSelect id="filter-status" initial={filters.status} filter />
-                    <FilterActions reset={membersPath} />
-                </Form>
-            </Card>
+            <ListFilters action={membersPath} query={filters.q} placeholder="Nombre o correo">
+                <RoleSelect id="filter-role" initial={filters.role} filter />
+                <StatusSelect id="filter-status" initial={filters.status} filter />
+            </ListFilters>
             {members.data.length ? (
                 <Card className="overflow-hidden">
-                    <Table aria-label="Miembros de la organización">
+                    <Table stacked aria-label="Miembros de la organización">
                         <thead className="border-b border-line bg-canvas text-xs text-muted">
                             <tr>
                                 <th scope="col">Miembro</th>
@@ -91,12 +79,12 @@ export default function Members({ organization, members, canDeactivate, canInvit
                                             </div>
                                         </div>
                                     </th>
-                                    <td>{roleLabels[member.role]}</td>
-                                    <td>
+                                    <td data-label="Rol">{roleLabels[member.role]}</td>
+                                    <td data-label="Estado">
                                         <StatusBadge active={member.status === 'active'} />
                                     </td>
                                     {canDeactivate && (
-                                        <td className="text-right">
+                                        <td data-label="Acciones" className="text-right">
                                             <ConfirmDialog
                                                 title="Editar membresía"
                                                 description={

@@ -17,6 +17,7 @@ pub struct Filters {
     community_id: Option<u64>,
     status: Option<PropertyStatus>,
     property_type: Option<PropertyType>,
+    ownership: Option<String>,
     sort: Option<String>,
 }
 #[laravel::input]
@@ -89,12 +90,26 @@ async fn locate(u: &User, m: &OrganizationMembership, id: u64, edit: bool) -> la
 pub async fn index(user: Authenticated<User>, session: Session, Query(f): Query<Filters>) -> laravel::Result<Page> {
     let m = active(&user, &session).await?;
     let counts = json!({"total":accessible(&m).await?.count().await?,"active":accessible(&m).await?.filter(Property::status.eq(PropertyStatus::Active)).count().await?,"inactive":accessible(&m).await?.filter(Property::status.eq(PropertyStatus::Inactive)).count().await?,"archived":accessible(&m).await?.filter(Property::status.eq(PropertyStatus::Archived)).count().await?});
+    let incomplete = if f.ownership.as_deref() == Some("incomplete") {
+        let today = laravel::time::today();
+        let complete_ownership = PropertyOwnership::query()
+            .filter(PropertyOwnership::organization_id.eq(m.organization_id))
+            .filter(PropertyOwnership::start_date.le(today))
+            .filter(PropertyOwnership::end_date.is_null() | PropertyOwnership::end_date.gt(today))
+            .select_column(PropertyOwnership::property_id)
+            .group_by([PropertyOwnership::property_id])
+            .having(PropertyOwnership::ownership_percentage.sum().ge(100));
+        Some(Property::status.eq(PropertyStatus::Active) & Property::id.is_not_in(complete_ownership))
+    } else {
+        None
+    };
     let rows = accessible(&m)
         .await?
         .filter(f.q.as_deref().map(|q| {
             Property::reference.contains(q) | Property::name.contains(q) | Property::cadastral_reference.contains(q)
         }))
         .filter(f.community_id.map(|id| Property::community_id.eq(id)))
+        .filter(incomplete)
         .filter(f.status.map(|s| Property::status.eq(s)))
         .filter(f.property_type.map(|t| Property::property_type.eq(t)))
         .with(Property::community)
@@ -109,7 +124,7 @@ pub async fn index(user: Authenticated<User>, session: Session, Query(f): Query<
         .with_query_string();
     Ok(inertia::render(
         "Properties/Index",
-        props! {properties=>rows,counts=>counts,filters=>json!({"q":f.q,"community_id":f.community_id,"status":f.status,"property_type":f.property_type,"sort":f.sort}),canManage=>user.can(PropertyPolicy::manage,&m).await?,workspace=>Workspace::load(&user,Some(&m)).await?},
+        props! {properties=>rows,counts=>counts,filters=>json!({"q":f.q,"community_id":f.community_id,"status":f.status,"property_type":f.property_type,"sort":f.sort,"ownership":f.ownership}),canManage=>user.can(PropertyPolicy::manage,&m).await?,workspace=>Workspace::load(&user,Some(&m)).await?},
     ))
 }
 pub async fn create(

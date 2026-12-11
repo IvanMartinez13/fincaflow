@@ -1,5 +1,8 @@
 import { Form, Link } from '@inertiajs/react';
-import { Card, PageHeader } from '../../components/ui/primitives';
+import { IconDownload } from '@tabler/icons-react';
+import { ConfirmCancel, ConfirmDialog } from '../../components/ui/overlays';
+import { RecordStatus, SectionLinks } from '../../components/ui/resource';
+import { Button, Card, PageHeader } from '../../components/ui/primitives';
 
 type DocumentInfo = {
     id: string;
@@ -34,50 +37,90 @@ export default function Show({ document, canManage }: { document: DocumentInfo; 
                 actions={
                     <div className="flex flex-wrap gap-2">
                         <a className="ui-button ui-button-primary" href={`/documents/${document.id}/download`}>
-                            Descargar
+                            <IconDownload aria-hidden className="size-4" /> Descargar
                         </a>
                         {canManage && (
                             <Link className="ui-button ui-button-outline" href={`/documents/${document.id}/edit`}>
                                 Editar
                             </Link>
                         )}
-                        {canManage && (
-                            <Form
-                                method="patch"
-                                action={`/documents/${document.id}/${document.status === 'active' ? 'archive' : 'restore'}`}
-                            >
-                                <button className="ui-button ui-button-outline">
-                                    {document.status === 'active' ? 'Archivar' : 'Restaurar'}
-                                </button>
-                            </Form>
-                        )}
+                        {canManage &&
+                            (document.status === 'active' ? (
+                                <ConfirmDialog
+                                    title="Archivar documento"
+                                    description="Puedes restaurarlo desde esta ficha."
+                                    trigger={<Button variant="outline">Archivar</Button>}
+                                >
+                                    {(close) => (
+                                        <Form
+                                            method="patch"
+                                            action={`/documents/${document.id}/archive`}
+                                            onSuccess={close}
+                                            className="flex justify-end gap-2"
+                                        >
+                                            {({ processing }) => (
+                                                <>
+                                                    <ConfirmCancel asChild>
+                                                        <Button type="button" variant="outline">
+                                                            Cancelar
+                                                        </Button>
+                                                    </ConfirmCancel>
+                                                    <Button type="submit" variant="danger" busy={processing}>
+                                                        Archivar documento
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </Form>
+                                    )}
+                                </ConfirmDialog>
+                            ) : (
+                                <Form method="patch" action={`/documents/${document.id}/restore`}>
+                                    {({ processing }) => (
+                                        <Button type="submit" variant="outline" busy={processing}>
+                                            Restaurar
+                                        </Button>
+                                    )}
+                                </Form>
+                            ))}
                     </div>
                 }
             />
-            <Card className="grid gap-4 p-5 sm:grid-cols-2">
-                {[
-                    ['Categoría', document.categoryLabel],
-                    ['Estado', document.statusLabel],
-                    ['Tamaño', size],
-                    ['Fecha del documento', document.documentDate || '—'],
-                    ['Subido por', document.uploader],
-                    ['Comunidad', document.communityName || 'Documento general'],
-                    ['Inmueble', document.propertyReference || '—'],
-                    ['Incidencia', document.incidentReference || '—'],
-                    ['Propietario', document.ownerName || '—'],
-                ].map(([label, value]) => (
-                    <div key={label}>
-                        <dt className="text-sm text-muted">{label}</dt>
-                        <dd>{value}</dd>
+            {document.previewable && (
+                <SectionLinks
+                    items={[
+                        { id: 'resumen', label: 'Información' },
+                        { id: 'vista-previa', label: 'Vista previa' },
+                    ]}
+                />
+            )}
+            <Card id="resumen" className="scroll-mt-24 p-5">
+                <dl className="grid gap-4 sm:grid-cols-2">
+                    {[
+                        ['Categoría', document.categoryLabel],
+                        ['Estado', document.statusLabel],
+                        ['Tamaño', size],
+                        ['Fecha del documento', document.documentDate || '—'],
+                        ['Subido por', document.uploader],
+                        ['Comunidad', document.communityName || 'Documento general'],
+                        ['Inmueble', document.propertyReference || '—'],
+                        ['Incidencia', document.incidentReference || '—'],
+                        ['Propietario', document.ownerName || '—'],
+                    ].map(([label, value]) => (
+                        <div key={label}>
+                            <dt className="text-sm text-muted">{label}</dt>
+                            <dd className="wrap-anywhere">
+                                {label === 'Estado' ? <RecordStatus status={document.status} label={value} /> : value}
+                            </dd>
+                        </div>
+                    ))}
+                    <div className="sm:col-span-2">
+                        <dt className="text-sm text-muted">Descripción</dt>
+                        <dd className="whitespace-pre-wrap">{document.description || '—'}</dd>
                     </div>
-                ))}
-                <div className="sm:col-span-2">
-                    <dt className="text-sm text-muted">Descripción</dt>
-                    <dd className="whitespace-pre-wrap">{document.description || '—'}</dd>
-                </div>
+                </dl>
             </Card>
             {document.previewable && (
-                <section className="mt-5">
+                <section id="vista-previa" className="mt-5 scroll-mt-24">
                     <h2 className="mb-3 text-lg font-semibold">Vista previa</h2>
                     {document.mimeType.startsWith('image/') ? (
                         <Card className="grid place-items-center overflow-hidden p-2">

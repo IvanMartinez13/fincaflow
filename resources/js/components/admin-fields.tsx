@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import type { ComponentProps } from 'react';
 import { type MembershipRole, roleLabels } from '../types/organization';
 import { Badge, Field, Select } from './ui/primitives';
@@ -7,6 +6,7 @@ export function TextField({
     name,
     label,
     error,
+    className = '',
     ...props
 }: ComponentProps<'input'> & { name: string; label: string; error?: string }) {
     return (
@@ -15,9 +15,12 @@ export function TextField({
                 {...props}
                 id={props.id ?? name}
                 name={name}
-                className="ui-field"
+                className={'ui-field ' + className}
                 aria-invalid={Boolean(error)}
-                aria-describedby={error ? (props.id ?? name) + '-error' : props['aria-describedby']}
+                aria-describedby={
+                    [props['aria-describedby'], error && (props.id ?? name) + '-error'].filter(Boolean).join(' ') ||
+                    undefined
+                }
             />
         </Field>
     );
@@ -88,17 +91,4 @@ export function StatusSelect({
 
 export function StatusBadge({ active }: { active: boolean }) {
     return <Badge tone={active ? 'success' : 'neutral'}>{active ? 'Activo' : 'Inactivo'}</Badge>;
-}
-
-export function FilterActions({ reset }: { reset: string }) {
-    return (
-        <div className="flex items-center gap-2">
-            <button type="submit" className="ui-button ui-button-outline">
-                Filtrar
-            </button>
-            <Link href={reset} className="ui-button">
-                Limpiar
-            </Link>
-        </div>
-    );
 }

@@ -9,10 +9,10 @@
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
     --color-primary: #0d9488;
     --color-secondary: #0f766e;
-    --color-sidebar: #0f172a;
+    --color-sidebar: #101d2c;
     --color-canvas: #f8fafc;
     --color-surface: #ffffff;
-    --color-ink: #1e293b;
+    --color-ink: #0f172a;
     --color-muted: #64748b;
     --color-line: #e2e8f0;
     --color-success: #16a34a;
@@ -20,11 +20,11 @@
     --color-danger: #dc2626;
     --color-info: #0284c7;
     --color-sidebar-ink: #cbd5e1;
-    --color-sidebar-muted: #94a3b8;
-    --color-sidebar-raised: #1e293b;
-    --color-sidebar-line: #334155;
-    --color-sidebar-active: #5eead4;
-    --color-primary-soft: #f0fdfa;
+    --color-sidebar-muted: #a2b3c3;
+    --color-sidebar-raised: #1d3443;
+    --color-sidebar-line: #314456;
+    --color-sidebar-active: #92eddb;
+    --color-primary-soft: #e6f5f0;
     --color-success-soft: #f0fdf4;
     --color-success-ink: #166534;
     --color-warning-soft: #fffbeb;
@@ -37,25 +37,26 @@
 
 @layer base {
     body {
-        @apply bg-canvas text-ink;
+        @apply bg-canvas text-ink antialiased;
+        font-feature-settings: 'cv11', 'ss01';
     }
 
-    :where(a, button, input, select):focus-visible {
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
         @apply outline-2 outline-offset-2 outline-primary;
     }
 }
 
 @layer components {
     .ui-button {
-        @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold outline-offset-2 disabled:pointer-events-none disabled:opacity-55;
+        @apply inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold outline-offset-2 motion-safe:transition-colors disabled:pointer-events-none disabled:opacity-55;
     }
 
     .ui-button-primary {
-        @apply bg-secondary text-surface hover:bg-secondary/90;
+        @apply bg-secondary text-surface shadow-xs hover:bg-[#0b5147];
     }
 
     .ui-button-outline {
-        @apply border border-line bg-surface text-ink hover:bg-canvas;
+        @apply border border-line bg-surface text-ink shadow-xs hover:border-muted/40 hover:bg-canvas;
     }
 
     .ui-button-danger {
@@ -63,7 +64,108 @@
     }
 
     .ui-field {
-        @apply min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink read-only:bg-canvas aria-invalid:border-danger sm:text-sm;
+        @apply min-h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-base text-ink shadow-xs placeholder:text-muted/80 hover:border-muted/40 focus:border-primary aria-invalid:border-danger disabled:bg-canvas sm:text-sm;
+    }
+
+    select.ui-field {
+        @apply appearance-none pr-9;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23526573' stroke-width='1.5' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.65rem center;
+    }
+
+    .workspace-sidebar {
+        background: linear-gradient(170deg, #142735 0%, var(--color-sidebar) 43%);
+    }
+
+    .workspace-nav-item {
+        @apply relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium motion-safe:transition-colors;
+    }
+
+    .workspace-nav-item[aria-current='page'] {
+        @apply bg-sidebar-raised text-sidebar-active;
+    }
+
+    .workspace-nav-item[aria-current='page']::before {
+        content: '';
+        @apply absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-sidebar-active;
+    }
+
+    .workspace-header {
+        @apply sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-line bg-surface/95 px-4 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-7;
+    }
+
+    .workspace-main {
+        @apply mx-auto min-w-0 max-w-[96rem] px-4 py-6 sm:px-6 sm:py-7 lg:px-7;
+    }
+
+    .ui-table {
+        @apply w-full text-left text-sm;
+    }
+
+    .ui-table :where(th, td) {
+        @apply px-4 py-3 align-middle wrap-anywhere;
+    }
+
+    .ui-table thead {
+        @apply border-b border-line bg-canvas/85 text-xs text-muted;
+    }
+
+    .ui-table thead th {
+        @apply py-2.5 font-semibold;
+    }
+
+    .ui-table [data-slot='badge'] {
+        @apply whitespace-nowrap;
+    }
+
+    .ui-table tbody tr + tr {
+        @apply border-t border-line;
+    }
+
+    .ui-table tbody tr:hover,
+    .ui-table tbody tr:focus-within {
+        @apply bg-primary-soft/35;
+    }
+
+    @media (width < 640px) {
+        .ui-table-stacked :where(thead) {
+            @apply sr-only;
+        }
+
+        .ui-table-stacked,
+        .ui-table-stacked tbody {
+            @apply block;
+        }
+
+        .ui-table-stacked tbody tr {
+            @apply grid gap-2 px-4 py-3;
+        }
+
+        .ui-table-stacked tbody :where(td, th) {
+            @apply block p-0;
+        }
+
+        .ui-table-stacked td[data-label] {
+            @apply grid grid-cols-[minmax(5rem,0.65fr)_minmax(0,1fr)] items-start gap-2;
+        }
+
+        .ui-table-stacked td > [data-slot='badge'] {
+            @apply justify-self-start;
+        }
+
+        .ui-table-stacked td[data-label]::before {
+            @apply text-xs leading-5 text-muted;
+            content: attr(data-label);
+        }
+    }
+
+    .ui-form-section {
+        @apply grid gap-4 border-b border-line px-4 py-5 sm:px-6 lg:grid-cols-[minmax(9rem,0.55fr)_minmax(0,1.45fr)] lg:gap-7;
+    }
+
+    .ui-form-actions {
+        @apply sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:px-6;
     }
 
     .text-link {
@@ -75,4 +177,21 @@
     --normal-bg: var(--color-surface);
     --normal-text: var(--color-ink);
     --normal-border: var(--color-line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ui-menu[data-state='open'],
+    .ui-dialog[data-state='open'] {
+        animation: ui-appear 140ms ease-out;
+    }
+    @keyframes ui-appear {
+        from {
+            opacity: 0;
+            scale: 0.98;
+        }
+        to {
+            opacity: 1;
+            scale: 1;
+        }
+    }
 }

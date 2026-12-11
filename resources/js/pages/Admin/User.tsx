@@ -134,7 +134,7 @@ export default function User({ account, memberships }: { account: Account; membe
             <Card className="mt-5 overflow-hidden">
                 <h2 className="px-5 py-4 font-semibold">Organizaciones</h2>
                 {memberships.data.length ? (
-                    <Table aria-label="Organizaciones de la cuenta">
+                    <Table stacked aria-label="Organizaciones de la cuenta">
                         <thead className="border-b border-line bg-canvas text-xs text-muted">
                             <tr>
                                 <th scope="col">Organización</th>
@@ -150,8 +150,8 @@ export default function User({ account, memberships }: { account: Account; membe
                                             {membership.name}
                                         </Link>
                                     </th>
-                                    <td>{roleLabels[membership.role]}</td>
-                                    <td>
+                                    <td data-label="Rol">{roleLabels[membership.role]}</td>
+                                    <td data-label="Membresía">
                                         <StatusBadge active={membership.status === 'active'} />
                                     </td>
                                 </tr>

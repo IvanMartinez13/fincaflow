@@ -1,7 +1,7 @@
+import { ConfirmedStatus, SectionLinks, RecordStatus } from '../../components/ui/resource';
 import { Form, Link } from '@inertiajs/react';
-import { useState } from 'react';
 import { ConfirmCancel, ConfirmDialog } from '../../components/ui/overlays';
-import { Button, Card, PageHeader } from '../../components/ui/primitives';
+import { Button, Card, PageHeader, Pagination } from '../../components/ui/primitives';
 import type { Community } from './types';
 import { RelatedList, type RelatedDocument } from '../Documents/RelatedList';
 
@@ -48,7 +48,6 @@ export default function Show({
     canCreateIncident: boolean;
     documents: RelatedDocument[];
 }) {
-    const [status, setStatus] = useState(community.status);
     const incidentLabels: Record<string, string> = {
         open: 'Abierta',
         in_progress: 'En curso',
@@ -73,22 +72,17 @@ export default function Show({
                     )
                 }
             />
-            <nav aria-label="Secciones de la comunidad" className="mb-5 flex flex-wrap gap-4 text-sm">
-                <span>Información general</span>
-                <a className="text-link" href="#inmuebles">
-                    Inmuebles
-                </a>
-                <a className="text-link" href="#propietarios">
-                    Propietarios
-                </a>
-                <a className="text-link" href="#incidencias">
-                    Incidencias
-                </a>
-                <a className="text-link" href="#documentos">
-                    Documentos
-                </a>
-            </nav>
-            <Card className="p-5">
+            <SectionLinks
+                items={[
+                    { id: 'resumen', label: 'Información' },
+                    { id: 'incidencias', label: 'Incidencias' },
+                    { id: 'inmuebles', label: 'Inmuebles' },
+                    { id: 'propietarios', label: 'Propietarios' },
+                    { id: 'equipo', label: 'Equipo' },
+                    { id: 'documentos', label: 'Documentos' },
+                ]}
+            />
+            <Card id="resumen" className="scroll-mt-24 p-5">
                 <dl className="grid gap-4 sm:grid-cols-2">
                     {[
                         [
@@ -113,7 +107,13 @@ export default function Show({
                     ].map(([label, value]) => (
                         <div key={label}>
                             <dt className="text-sm text-muted">{label}</dt>
-                            <dd>{value || '—'}</dd>
+                            <dd className="wrap-anywhere">
+                                {label === 'Estado' ? (
+                                    <RecordStatus status={community.status} label={value ?? undefined} />
+                                ) : (
+                                    value || '—'
+                                )}
+                            </dd>
                         </div>
                     ))}
                 </dl>
@@ -156,18 +156,7 @@ export default function Show({
                 ) : (
                     <p className="px-5 pb-5 text-sm text-muted">No hay incidencias registradas en esta comunidad.</p>
                 )}
-                <div className="flex justify-between p-4">
-                    {incidents.prev_page_url && (
-                        <Link className="text-link" href={incidents.prev_page_url}>
-                            Anterior
-                        </Link>
-                    )}
-                    {incidents.next_page_url && (
-                        <Link className="text-link" href={incidents.next_page_url}>
-                            Siguiente
-                        </Link>
-                    )}
-                </div>
+                <Pagination previous={incidents.prev_page_url} next={incidents.next_page_url} />
             </Card>
             <Card id="inmuebles" className="mt-5 overflow-hidden scroll-mt-24">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-5">
@@ -196,38 +185,21 @@ export default function Show({
                                 className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-canvas"
                             >
                                 <span>
-                                    {property.name || property.reference}{' '}
-                                    <span className="text-muted">· {property.reference}</span>
+                                    {property.name || property.reference}
+                                    {property.name && <span className="text-muted"> · {property.reference}</span>}
                                 </span>
-                                <span className="text-sm text-muted">{property.status}</span>
+                                <RecordStatus status={property.status} />
                             </Link>
                         ))}
                     </div>
                 ) : (
                     <p className="px-5 pb-5 text-sm text-muted">Todavía no hay inmuebles en esta comunidad.</p>
                 )}
-                {(properties.prev_page_url || properties.next_page_url) && (
-                    <nav
-                        aria-label="Paginación de inmuebles"
-                        className="flex justify-end gap-2 border-t border-line p-4"
-                    >
-                        {properties.prev_page_url && (
-                            <Link className="ui-button ui-button-outline" href={properties.prev_page_url}>
-                                Anterior
-                            </Link>
-                        )}
-                        {properties.next_page_url && (
-                            <Link className="ui-button ui-button-outline" href={properties.next_page_url}>
-                                Siguiente
-                            </Link>
-                        )}
-                    </nav>
-                )}
+                <Pagination previous={properties.prev_page_url} next={properties.next_page_url} />
             </Card>
             <Card id="propietarios" className="mt-5 overflow-hidden scroll-mt-24">
                 <div className="p-5">
                     <h2 className="text-lg font-semibold">Propietarios relacionados</h2>
-                    <p className="text-sm text-muted">Cada propietario aparece una sola vez.</p>
                 </div>
                 {communityOwners.length ? (
                     communityOwners.map((owner) => (
@@ -242,8 +214,10 @@ export default function Show({
                                         href={`/properties/${property.id}`}
                                         key={property.id}
                                     >
-                                        {property.name || property.reference} · {property.reference} ·{' '}
-                                        {property.ownershipPercentage} % {property.current ? 'vigente' : 'histórico'}
+                                        {property.name
+                                            ? property.name + ' · ' + property.reference
+                                            : property.reference}{' '}
+                                        · {property.ownershipPercentage} % {property.current ? 'vigente' : 'histórico'}
                                     </Link>
                                 ))}
                             </div>
@@ -258,53 +232,19 @@ export default function Show({
             {canManage && (
                 <Card className="mt-5 p-5">
                     <h2 className="mb-4 text-lg font-semibold">Estado</h2>
-                    <div className="flex flex-wrap gap-3">
-                        <select
-                            aria-label="Nuevo estado"
-                            value={status}
-                            onChange={(event) => setStatus(event.target.value as Community['status'])}
-                            className="rounded border border-line p-2"
-                        >
-                            <option value="active">Activa</option>
-                            <option value="inactive">Inactiva</option>
-                            <option value="archived">Archivada</option>
-                        </select>
-                        <ConfirmDialog
-                            title="Cambiar estado"
-                            description={
-                                '¿Quieres cambiar el estado de esta comunidad a ' +
-                                (status === 'active' ? 'activa' : status === 'inactive' ? 'inactiva' : 'archivada') +
-                                '?'
-                            }
-                            trigger={<Button variant="outline">Cambiar estado</Button>}
-                        >
-                            {(close) => (
-                                <Form
-                                    method="patch"
-                                    action={'/communities/' + community.id + '/status'}
-                                    onSuccess={close}
-                                    className="mt-2 flex flex-wrap justify-end gap-2"
-                                >
-                                    {({ processing }) => (
-                                        <>
-                                            <input type="hidden" name="status" value={status} />
-                                            <ConfirmCancel asChild>
-                                                <Button variant="outline" disabled={processing}>
-                                                    Cancelar
-                                                </Button>
-                                            </ConfirmCancel>
-                                            <Button type="submit" busy={processing}>
-                                                Confirmar cambio
-                                            </Button>
-                                        </>
-                                    )}
-                                </Form>
-                            )}
-                        </ConfirmDialog>
-                    </div>
+                    <ConfirmedStatus
+                        key={community.status}
+                        action={`/communities/${community.id}/status`}
+                        current={community.status}
+                        options={[
+                            ['active', 'Activa'],
+                            ['inactive', 'Inactiva'],
+                            ['archived', 'Archivada'],
+                        ]}
+                    />
                 </Card>
             )}
-            <Card className="mt-5 p-5">
+            <Card id="equipo" className="mt-5 scroll-mt-24 p-5">
                 <h2 className="mb-4 text-lg font-semibold">Trabajadores asignados</h2>
                 {members
                     .filter((member) => canManage || member.assigned)

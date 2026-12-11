@@ -11,7 +11,6 @@ import {
     IconMenu2,
     IconLayoutSidebarLeftCollapse,
     IconLayoutSidebarLeftExpand,
-    IconSettings,
     IconShieldCheck,
     IconTool,
     IconUser,
@@ -47,14 +46,13 @@ const titles: Record<string, string> = {
     'Organizations/Invitations': 'Invitaciones',
 };
 
-const sections = [
-    { label: 'Inmuebles', icon: IconDoor },
-    { label: 'Propietarios', icon: IconUsers },
-    { label: 'Incidencias', icon: IconTool },
-    { label: 'Documentos', icon: IconFiles },
-];
-
-const sidebarItem = 'flex min-h-11 items-center gap-3 rounded-lg px-2.5 text-sm font-medium';
+const modulePaths: Record<string, { label: string; href: string }> = {
+    Communities: { label: 'Comunidades', href: '/communities' },
+    Properties: { label: 'Inmuebles', href: '/properties' },
+    Owners: { label: 'Propietarios', href: '/owners' },
+    Incidents: { label: 'Incidencias', href: '/incidents' },
+    Documents: { label: 'Documentos', href: '/documents' },
+};
 
 function OrganizationMenu({
     workspace,
@@ -80,11 +78,15 @@ function OrganizationMenu({
                         (compact ? 'justify-center' : '')
                     }
                 >
-                    <IconBuilding aria-hidden className="size-5 shrink-0 text-sidebar-active" />
+                    <span className="grid size-8 shrink-0 place-items-center rounded-md bg-sidebar/60 text-sidebar-active">
+                        <IconBuilding aria-hidden className="size-4.5" />
+                    </span>
                     {!compact && (
                         <>
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-xs text-sidebar-muted">Organización</span>
+                                <span className="block truncate text-xs text-sidebar-muted">
+                                    {active ? roleLabels[active.role] : 'Organización'}
+                                </span>
                                 <span className="block truncate text-sm font-semibold">
                                     {active?.name ?? 'Seleccionar'}
                                 </span>
@@ -209,8 +211,7 @@ function Sidebar({
             title={compact ? label : undefined}
             aria-current={current ? 'page' : undefined}
             className={
-                sidebarItem +
-                ' ' +
+                'workspace-nav-item ' +
                 (compact ? 'justify-center' : '') +
                 (current
                     ? ' bg-sidebar-raised text-sidebar-active'
@@ -221,21 +222,8 @@ function Sidebar({
             <span className={compact ? 'sr-only' : undefined}>{label}</span>
         </Link>
     );
-    const upcoming = ({ label, icon: Icon }: (typeof sections)[number]) => (
-        <span
-            key={label}
-            aria-disabled="true"
-            title={label + ' · Próximamente'}
-            className={sidebarItem + ' text-sidebar-muted ' + (compact ? 'justify-center' : '')}
-        >
-            <Icon aria-hidden stroke={1.6} className="size-5 shrink-0" />
-            <span className={compact ? 'sr-only' : 'flex-1'}>{label}</span>
-            <span className={compact ? 'sr-only' : 'text-[0.65rem]'}>Próximamente</span>
-        </span>
-    );
-
     return (
-        <div className="flex h-full flex-col bg-sidebar text-sidebar-ink">
+        <div className="workspace-sidebar flex h-full flex-col text-sidebar-ink">
             <div className={'flex h-16 shrink-0 items-center ' + (compact ? 'justify-center' : 'px-5')}>
                 <Link href="/dashboard" onClick={close}>
                     <Brand compact={compact} />
@@ -244,29 +232,47 @@ function Sidebar({
             <div className={'px-3 ' + (compact ? 'pt-3' : 'pt-4')}>
                 <OrganizationMenu workspace={workspace} compact={compact} close={close} />
             </div>
-            <nav aria-label="Navegación principal" className="mt-5 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
+            <nav
+                aria-label="Navegación principal"
+                className="mt-5 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3"
+            >
                 {item('Panel principal', '/dashboard', component === 'Dashboard', IconLayoutDashboard)}
-                {workspace.active &&
-                    item('Comunidades', '/communities', component.startsWith('Communities/'), IconBuildingCommunity)}
-                {item('Inmuebles', '/properties', component.startsWith('Properties/'), IconDoor)}
-                {workspace.canViewOwners && item('Propietarios', '/owners', component.startsWith('Owners/'), IconUsers)}
-                {sections
-                    .filter(
-                        (section) =>
-                            section.label !== 'Inmuebles' &&
-                            section.label !== 'Propietarios' &&
-                            section.label !== 'Incidencias' &&
-                            section.label !== 'Documentos',
-                    )
-                    .map(upcoming)}
-                {workspace.active && item('Incidencias', '/incidents', component.startsWith('Incidents/'), IconTool)}
-                {workspace.active && item('Documentos', '/documents', component.startsWith('Documents/'), IconFiles)}
-                {workspace.canViewMembers &&
-                    memberPath &&
-                    item('Equipo', memberPath, component === 'Organizations/Members', IconUsers)}
-                {upcoming({ label: 'Configuración', icon: IconSettings })}
+                {workspace.active && (
+                    <>
+                        <p
+                            className={
+                                compact
+                                    ? 'sr-only'
+                                    : 'px-3 pt-4 pb-1 text-[0.6875rem] font-semibold tracking-wide text-sidebar-muted'
+                            }
+                        >
+                            Gestión de fincas
+                        </p>
+                        {item(
+                            'Comunidades',
+                            '/communities',
+                            component.startsWith('Communities/'),
+                            IconBuildingCommunity,
+                        )}
+                        {item('Inmuebles', '/properties', component.startsWith('Properties/'), IconDoor)}
+                        {workspace.canViewOwners &&
+                            item('Propietarios', '/owners', component.startsWith('Owners/'), IconUsers)}
+                        {item('Incidencias', '/incidents', component.startsWith('Incidents/'), IconTool)}
+                        {item('Documentos', '/documents', component.startsWith('Documents/'), IconFiles)}
+                    </>
+                )}
+                {workspace.canViewMembers && memberPath && (
+                    <div className="mt-4 border-t border-sidebar-line pt-3">
+                        {item(
+                            'Equipo',
+                            memberPath,
+                            ['Organizations/Members', 'Organizations/Invitations'].includes(component),
+                            IconUsers,
+                        )}
+                    </div>
+                )}
             </nav>
-            <div className="border-t border-sidebar-line px-3 py-3">
+            <div className="border-t border-sidebar-line px-3 py-3 lg:hidden">
                 <UserMenu workspace={workspace} compact={compact} inSidebar close={close} />
             </div>
         </div>
@@ -276,8 +282,21 @@ function Sidebar({
 export default function AppLayout({ children }: { children: ReactNode }) {
     const page = usePage<{ workspace: Workspace; status?: string | null }>();
     const { workspace, status } = page.props;
-    const title = titles[page.component];
+    const title = titles[page.component] ?? 'Espacio de trabajo';
+    const module = modulePaths[page.component.split('/')[0]];
+    const memberPath = workspace.active && '/organizations/' + encodeURIComponent(workspace.active.slug) + '/members';
+    const parent =
+        module && module.label !== title
+            ? module
+            : page.component === 'Organizations/Invitations' && memberPath
+              ? { label: 'Equipo', href: memberPath }
+              : null;
+    const crumbs =
+        page.component === 'Dashboard'
+            ? [{ label: title }]
+            : [{ label: 'Panel principal', href: '/dashboard' }, ...(parent ? [parent] : []), { label: title }];
     const [compact, setCompact] = useState(false);
+    useEffect(() => setCompact(window.localStorage.getItem('fincaflow-sidebar') === 'compact'), []);
     const [mobileOpen, setMobileOpen] = useState(false);
 
     useEffect(() => {
@@ -308,12 +327,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 closeButton
                 toastOptions={{ closeButtonAriaLabel: 'Cerrar aviso', className: 'workspace-toast' }}
             />
-            <aside className={'fixed inset-y-0 left-0 hidden lg:block ' + (compact ? 'w-20' : 'w-64')}>
+            <aside className={'fixed inset-y-0 left-0 hidden lg:block ' + (compact ? 'w-[4.5rem]' : 'w-[14.5rem]')}>
                 <Sidebar workspace={workspace} component={page.component} compact={compact} />
             </aside>
 
-            <div className={compact ? 'lg:pl-20' : 'lg:pl-64'}>
-                <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-4 sm:px-6 lg:px-8">
+            <div className={compact ? 'lg:pl-[4.5rem]' : 'lg:pl-[14.5rem]'}>
+                <header className="workspace-header">
                     <Sheet
                         open={mobileOpen}
                         onOpenChange={setMobileOpen}
@@ -331,7 +350,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     </Sheet>
                     <button
                         type="button"
-                        onClick={() => setCompact(!compact)}
+                        onClick={() => {
+                            window.localStorage.setItem('fincaflow-sidebar', compact ? 'expanded' : 'compact');
+                            setCompact(!compact);
+                        }}
                         aria-label={compact ? 'Expandir barra lateral' : 'Contraer barra lateral'}
                         aria-expanded={!compact}
                         title={compact ? 'Expandir barra lateral' : 'Contraer barra lateral'}
@@ -343,16 +365,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                             <IconLayoutSidebarLeftCollapse aria-hidden className="size-5" />
                         )}
                     </button>
-                    <Breadcrumbs
-                        items={
-                            page.component === 'Dashboard'
-                                ? [{ label: title }]
-                                : [{ label: 'Panel principal', href: '/dashboard' }, { label: title }]
-                        }
-                    />
+                    <Breadcrumbs items={crumbs} />
                     <UserMenu workspace={workspace} />
                 </header>
-                <main id="contenido" tabIndex={-1} className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                <main id="contenido" tabIndex={-1} className="workspace-main">
                     {children}
                 </main>
             </div>
