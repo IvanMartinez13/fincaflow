@@ -139,3 +139,11 @@ Titulares y administradores pueden gestionar todas las titularidades de la organ
 ## Incidencias
 
 El módulo de incidencias permite registrar y consultar avisos por comunidad y, opcionalmente, inmueble. Cada registro recibe una referencia organizativa secuencial, conserva el historial cronológico de creación, estado, prioridad, asignaciones y comentarios, y no admite borrado físico. Owner y admin gestionan todas las incidencias de la organización; manager opera en comunidades asignadas; employee consulta, registra y comenta dentro de su ámbito. Los responsables deben ser miembros activos asignados a la comunidad. La asignación nueva o modificada notifica al trabajador mediante el sistema de colas, sin enviar un segundo correo cuando el responsable no cambia.
+
+## Gestión documental
+
+**Documentos** permite subir archivos generales de la organización o asociarlos a comunidades, inmuebles, incidencias y propietarios. Los archivos se guardan en el disco privado local `local` bajo nombres internos aleatorios; la aplicación solo expone descarga y vista previa a través de rutas que vuelven a comprobar la membresía, el rol y la comunidad. Se pueden editar metadatos, buscar, filtrar, paginar, archivar y restaurar. La interfaz no permite borrar físicamente archivos.
+
+Se admiten PDF, JPG, PNG, WebP, DOCX y XLSX sin macros, con un máximo predeterminado de 20 MB. El límite se configura con `DOCUMENT_MAX_FILE_SIZE_MB`. PDF e imágenes compatibles tienen vista previa dentro de la ficha. Las extensiones y MIME se verifican en el servidor; Office se valida como paquete ZIP y se rechazan macros y objetos incrustados. Los metadatos y claves externas compuestas de PostgreSQL impiden asociaciones entre organizaciones o comunidades incompatibles.
+
+El almacenamiento utiliza Laravel Rust 0.3.0 con el disco privado local y permite añadir discos configurados más adelante. Esta fase no incorpora antivirus ni análisis externo de malware; solo deben subirse documentos de confianza. Configura permisos de escritura restringidos sobre `storage/app/private` y copias de seguridad privadas para conservar los archivos.

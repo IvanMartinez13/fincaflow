@@ -1,6 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import { Card, PageHeader } from '../../components/ui/primitives';
 import type { Property } from './types';
+import { RelatedList, type RelatedDocument } from '../Documents/RelatedList';
 export default function Show({
     property,
     canManage,
@@ -12,6 +13,7 @@ export default function Show({
     owners,
     today,
     incidents,
+    documents,
 }: {
     property: Property;
     canManage: boolean;
@@ -37,6 +39,7 @@ export default function Show({
         next_page_url: string | null;
         prev_page_url: string | null;
     };
+    documents: RelatedDocument[];
 }) {
     const [year, month, day] = today.split('-').map(Number);
     const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
@@ -317,6 +320,11 @@ export default function Show({
                     </Form>
                 </Card>
             )}
+            <RelatedList
+                documents={documents}
+                createHref={`/documents/create?community_id=${property.community_id}&property_id=${property.id}`}
+                canUpload={canManage}
+            />
         </>
     );
 }

@@ -1,10 +1,12 @@
 import { Form, Link } from '@inertiajs/react';
 import { Card, PageHeader } from '../../components/ui/primitives';
 import type { Owner } from './types';
+import { RelatedList, type RelatedDocument } from '../Documents/RelatedList';
 export default function Show({
     owner,
     ownerships,
     canManage,
+    documents,
 }: {
     owner: Owner;
     ownerships: {
@@ -16,6 +18,7 @@ export default function Show({
         property: { id: string; name: string | null; reference: string; community: string | null };
     }[];
     canManage: boolean;
+    documents: RelatedDocument[];
 }) {
     const type = owner.owner_type === 'company' ? 'Persona jurídica' : 'Persona física';
     const state = { active: 'Activo', inactive: 'Inactivo', archived: 'Archivado' }[owner.status];
@@ -100,6 +103,11 @@ export default function Show({
                     </Form>
                 </Card>
             )}
+            <RelatedList
+                documents={documents}
+                createHref={`/documents/create?owner_id=${owner.id}`}
+                canUpload={canManage}
+            />
         </>
     );
 }

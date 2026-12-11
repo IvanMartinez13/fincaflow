@@ -7,6 +7,7 @@ interface Props {
     communityCount: number | null;
     propertyCount: number;
     ownerCount: number;
+    documentCount: number;
     incidentCount: number;
     openIncidentCount: number;
     userName: string;
@@ -21,6 +22,7 @@ export default function Dashboard({
     communityCount,
     propertyCount,
     ownerCount,
+    documentCount,
     incidentCount,
     openIncidentCount,
 }: Props) {
@@ -110,6 +112,13 @@ export default function Dashboard({
                             </Link>
                         </Card>
                     )}
+                    <Card className="p-5 sm:p-6 xl:col-span-2">
+                        <h2 className="text-sm text-muted">Documentos accesibles</h2>
+                        <p className="mt-1 text-2xl font-semibold">{documentCount}</p>
+                        <Link className="text-link" href="/documents">
+                            Ver documentos
+                        </Link>
+                    </Card>
                     {organization.canViewMembers && (
                         <Card className="p-5 sm:p-6 xl:col-span-2">
                             <h2 className="mb-4 text-base font-semibold">Equipo</h2>

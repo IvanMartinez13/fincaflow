@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { Card, PageHeader } from '../../components/ui/primitives';
+import { RelatedList, type RelatedDocument } from '../Documents/RelatedList';
 const labels: Record<string, string> = {
     open: 'Abierta',
     in_progress: 'En curso',
@@ -25,7 +26,7 @@ const labels: Record<string, string> = {
     assignment_changed: 'Cambio de responsable',
     comment: 'Comentario',
 };
-export default function Show({ incident, activities, members, canManage, canComment }: any) {
+export default function Show({ incident, activities, members, canManage, canComment, documents }: any) {
     return (
         <>
             <PageHeader
@@ -142,6 +143,11 @@ export default function Show({ incident, activities, members, canManage, canComm
                     </Form>
                 </Card>
             )}
+            <RelatedList
+                documents={documents as RelatedDocument[]}
+                createHref={`/documents/create?incident_id=${incident.id}`}
+                canUpload={canComment}
+            />
         </>
     );
 }

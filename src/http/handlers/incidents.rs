@@ -388,6 +388,7 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
         Vec::new()
     };
     let activities = activity(&incident, &membership).await?;
+    let documents = crate::http::handlers::documents::related_by_incident(&membership, incident.id).await?;
     Ok(inertia::render(
         "Incidents/Show",
         props! {
@@ -401,6 +402,7 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
                 "assignee":incident.assignee.as_ref().map(|member|member.user.name.clone()),
             }),
             activities => activities,
+            documents => documents,
             members => members.iter().map(|row| json!({"id":row.id.to_string(),"name":row.user.name})).collect::<Vec<_>>(),
             canManage => can_manage,
             canComment => true,

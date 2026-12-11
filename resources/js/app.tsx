@@ -13,7 +13,8 @@ void createInertiaApp({
             name.startsWith('Communities/') ||
             name.startsWith('Properties/') ||
             name.startsWith('Owners/') ||
-            name.startsWith('Incidents/')
+            name.startsWith('Incidents/') ||
+            name.startsWith('Documents/')
             ? AppLayout
             : undefined;
     },

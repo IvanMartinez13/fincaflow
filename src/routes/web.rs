@@ -3,9 +3,9 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    active_organizations, admin, communities, dashboard, incidents, invitation_acceptances, invitation_resends,
-    invitations, membership_deactivations, organization_members, owners, password_reset_links, passwords, properties,
-    property_ownerships, sessions,
+    active_organizations, admin, communities, dashboard, documents, incidents, invitation_acceptances,
+    invitation_resends, invitations, membership_deactivations, organization_members, owners, password_reset_links,
+    passwords, properties, property_ownerships, sessions,
 };
 
 pub fn routes(route: &mut Router) {
@@ -69,6 +69,20 @@ pub fn routes(route: &mut Router) {
         route.patch("/incidents/{id}/status", incidents::status);
         route.patch("/incidents/{id}/assignment", incidents::assignment);
         route.post("/incidents/{id}/comments", incidents::comments);
+        route.get("/documents", documents::index);
+        route.get("/documents/create", documents::create);
+        route
+            .post("/documents", documents::store)
+            .middleware(laravel::http::middleware::LimitUploads::bytes(
+                (crate::config::documents::max_upload_bytes() + 1024 * 1024) as usize,
+            ));
+        route.get("/documents/{id}", documents::show);
+        route.get("/documents/{id}/edit", documents::edit);
+        route.patch("/documents/{id}", documents::update);
+        route.get("/documents/{id}/download", documents::download);
+        route.get("/documents/{id}/preview", documents::preview);
+        route.patch("/documents/{id}/archive", documents::archive);
+        route.patch("/documents/{id}/restore", documents::restore);
         route.get("/owners", owners::index);
         route.get("/owners/create", owners::create);
         route.post("/owners", owners::store);

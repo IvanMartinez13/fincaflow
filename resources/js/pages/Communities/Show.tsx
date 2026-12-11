@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ConfirmCancel, ConfirmDialog } from '../../components/ui/overlays';
 import { Button, Card, PageHeader } from '../../components/ui/primitives';
 import type { Community } from './types';
+import { RelatedList, type RelatedDocument } from '../Documents/RelatedList';
 
 export default function Show({
     community,
@@ -15,6 +16,7 @@ export default function Show({
     incidents,
     incidentCounts,
     canCreateIncident,
+    documents,
 }: {
     community: Community;
     canEdit: boolean;
@@ -44,6 +46,7 @@ export default function Show({
     };
     incidentCounts: { total: number; open: number };
     canCreateIncident: boolean;
+    documents: RelatedDocument[];
 }) {
     const [status, setStatus] = useState(community.status);
     const incidentLabels: Record<string, string> = {
@@ -81,7 +84,9 @@ export default function Show({
                 <a className="text-link" href="#incidencias">
                     Incidencias
                 </a>
-                <span className="text-muted">Documentos · Próximamente</span>
+                <a className="text-link" href="#documentos">
+                    Documentos
+                </a>
             </nav>
             <Card className="p-5">
                 <dl className="grid gap-4 sm:grid-cols-2">
@@ -353,6 +358,11 @@ export default function Show({
                         </div>
                     ))}
             </Card>
+            <RelatedList
+                documents={documents}
+                createHref={`/documents/create?community_id=${community.id}`}
+                canUpload={canManage}
+            />
         </>
     );
 }

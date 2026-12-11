@@ -39,6 +39,9 @@ const titles: Record<string, string> = {
     'Incidents/Index': 'Incidencias',
     'Incidents/Form': 'Incidencia',
     'Incidents/Show': 'Incidencia',
+    'Documents/Index': 'Documentos',
+    'Documents/Form': 'Documento',
+    'Documents/Show': 'Documento',
     'Organizations/Select': 'Organizaciones',
     'Organizations/Members': 'Equipo',
     'Organizations/Invitations': 'Invitaciones',
@@ -252,10 +255,12 @@ function Sidebar({
                         (section) =>
                             section.label !== 'Inmuebles' &&
                             section.label !== 'Propietarios' &&
-                            section.label !== 'Incidencias',
+                            section.label !== 'Incidencias' &&
+                            section.label !== 'Documentos',
                     )
                     .map(upcoming)}
                 {workspace.active && item('Incidencias', '/incidents', component.startsWith('Incidents/'), IconTool)}
+                {workspace.active && item('Documentos', '/documents', component.startsWith('Documents/'), IconFiles)}
                 {workspace.canViewMembers &&
                     memberPath &&
                     item('Equipo', memberPath, component === 'Organizations/Members', IconUsers)}

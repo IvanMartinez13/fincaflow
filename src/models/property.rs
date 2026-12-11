@@ -5,7 +5,9 @@ use laravel::prelude::Enum;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use super::{Community, Incident, MembershipRole, Organization, OrganizationMembership, PropertyOwnership, User};
+use super::{
+    Community, Document, Incident, MembershipRole, Organization, OrganizationMembership, PropertyOwnership, User,
+};
 
 #[model]
 pub struct Property {
@@ -35,6 +37,8 @@ pub struct Property {
     pub ownerships: HasMany<PropertyOwnership>,
     #[has_many]
     pub incidents: HasMany<Incident>,
+    #[has_many]
+    pub documents: HasMany<Document>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

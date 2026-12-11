@@ -241,6 +241,7 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
         .simple_paginate(10)
         .await?
         .with_query_string();
+    let documents = crate::http::handlers::documents::related_by_property(&m, p.id).await?;
     Ok(inertia::render(
         "Properties/Show",
         props! {
@@ -254,6 +255,7 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
             owners => owners.iter().map(crate::http::handlers::property_ownerships::owner_option).collect::<Vec<_>>(),
             today => today.to_string(),
             incidents => incidents,
+            documents => documents,
             workspace => Workspace::load(&user, Some(&m)).await?,
         },
     ))

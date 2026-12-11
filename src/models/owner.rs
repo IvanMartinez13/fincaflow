@@ -1,4 +1,4 @@
-use super::{MembershipRole, Organization, OrganizationMembership, PropertyOwnership, User};
+use super::{Document, MembershipRole, Organization, OrganizationMembership, PropertyOwnership, User};
 use laravel::auth::policy;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::Enum;
@@ -30,6 +30,8 @@ pub struct Owner {
     pub organization: BelongsTo<Organization>,
     #[has_many]
     pub ownerships: HasMany<PropertyOwnership>,
+    #[has_many]
+    pub documents: HasMany<Document>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]

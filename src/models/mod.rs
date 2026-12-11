@@ -1,5 +1,6 @@
 mod active_users;
 mod community;
+mod document;
 mod incident;
 mod invitation;
 mod organization;
@@ -11,6 +12,7 @@ mod user;
 
 pub use active_users::ActiveUsers;
 pub use community::{Community, CommunityAssignment, CommunityFactory, CommunityPolicy, CommunityStatus};
+pub use document::{Document, DocumentCategory, DocumentPolicy, DocumentStatus};
 pub use incident::{
     Incident, IncidentActivity, IncidentActivityType, IncidentCategory, IncidentFactory, IncidentPolicy,
     IncidentPriority, IncidentStatus,

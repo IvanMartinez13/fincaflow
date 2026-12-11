@@ -61,6 +61,10 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
         }
         _ => 0,
     };
+    let document_count = match active.as_ref() {
+        Some(membership) => super::documents::visible(membership).await?.count().await?,
+        None => 0,
+    };
     let page = inertia::render(
         "Dashboard",
         props! {
@@ -70,6 +74,7 @@ pub async fn show(user: Authenticated<User>, session: Session) -> laravel::Resul
             communityCount => community_count,
             propertyCount => property_count,
             ownerCount => owner_count,
+            documentCount => document_count,
             incidentCount => incident_count,
             openIncidentCount => open_incident_count,
             workspace => workspace,

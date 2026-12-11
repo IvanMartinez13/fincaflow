@@ -1,4 +1,4 @@
-use super::{Community, Organization, OrganizationMembership, Property, User};
+use super::{Community, Document, Organization, OrganizationMembership, Property, User};
 use laravel::auth::policy;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::Enum;
@@ -37,6 +37,8 @@ pub struct Incident {
     pub assignee: BelongsTo<Option<OrganizationMembership>>,
     #[has_many]
     pub activities: HasMany<IncidentActivity>,
+    #[has_many]
+    pub documents: HasMany<Document>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

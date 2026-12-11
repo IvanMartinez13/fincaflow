@@ -254,6 +254,7 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
         "total": crate::models::Incident::query().filter(crate::models::Incident::organization_id.eq(membership.organization_id)).filter(crate::models::Incident::community_id.eq(community.id)).count().await?,
         "open": crate::models::Incident::query().filter(crate::models::Incident::organization_id.eq(membership.organization_id)).filter(crate::models::Incident::community_id.eq(community.id)).filter(crate::models::Incident::status.is_in([crate::models::IncidentStatus::Open, crate::models::IncidentStatus::InProgress, crate::models::IncidentStatus::Pending])).count().await?,
     });
+    let documents = crate::http::handlers::documents::related_by_community(&membership, community.id).await?;
     let community_properties = Property::query()
         .filter(Property::organization_id.eq(membership.organization_id))
         .filter(Property::community_id.eq(community.id))
@@ -329,6 +330,7 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
             communityOwners => community_owners,
             incidents => incidents,
             incidentCounts => incident_counts,
+            documents => documents,
             canCreateIncident => true,
             canEdit => user.can(CommunityPolicy::update, (&community, &membership, &assigned)).await?,
             workspace => Workspace::load(&user, Some(&membership)).await?,

@@ -270,11 +270,13 @@ pub async fn show(user: Authenticated<User>, session: Session, Params(id): Param
     let m = active(&user, &session).await?;
     let (owner, _) = find(&user, &m, id).await?;
     let ownerships = owner_ownerships(&m, owner.id).await?;
+    let documents = crate::http::handlers::documents::related_by_owner(&m, owner.id).await?;
     Ok(inertia::render(
         "Owners/Show",
         props! {
             owner => owner,
             ownerships => ownerships,
+            documents => documents,
             canManage => user.can(OwnerPolicy::manage, &m).await?,
             workspace => Workspace::load(&user,Some(&m)).await?,
         },
